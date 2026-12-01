@@ -1,10 +1,11 @@
 import { revalidateLogic } from "@tanstack/react-form";
+import { action } from "@void/react";
 import { useState, type ReactNode } from "react";
 import { ErrorBoundary } from "react-error-boundary";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { render, renderHook } from "vitest-browser-react";
-import { submitAction, VoidActionError } from "void/pages-client";
+import { VoidActionError } from "void/pages-client";
 
 import { ActionButton } from "@/components/action/button";
 import { ActionForm, ActionFormSubmit } from "@/components/action/form";
@@ -20,7 +21,6 @@ import { usePageAction, usePageActionForm } from "./use-page-action";
 declare module "void/routes" {
   interface PageActionMap {
     "/page-action-test": { body: { title: string; memo: string } };
-    "/page-action-named-test": { actions: { save: { body: { title: string } } } };
     "/page-action-params-test/:id": {
       actions: { save: { body: { title: string } } };
       params: { id: string };
@@ -30,9 +30,9 @@ declare module "void/routes" {
 
 const ACTION_URL = "/page-action-test";
 
-vi.mock(import("void/pages-client"), async (importOriginal) => ({
+vi.mock(import("@void/react"), async (importOriginal) => ({
   ...(await importOriginal()),
-  submitAction: vi.fn(),
+  action: vi.fn(),
 }));
 
 function actionError(status: number, body: unknown) {
@@ -50,7 +50,7 @@ describe("usePageAction", () => {
   });
 
   it("成功したら onSuccess の決着を待って true を返す", async () => {
-    vi.mocked(submitAction).mockResolvedValue({ ok: true, pageData: undefined });
+    vi.mocked(action).mockResolvedValue({ ok: true, pageData: undefined });
     const settled = Promise.withResolvers<undefined>();
     const onSuccess = vi.fn(() => settled.promise);
     const { result } = await renderHook(() =>
@@ -67,15 +67,14 @@ describe("usePageAction", () => {
 
     settled.resolve(undefined);
     await expect(running).resolves.toBe(true);
-    expect(submitAction).toHaveBeenCalledExactlyOnceWith(
-      expect.anything(),
+    expect(action).toHaveBeenCalledExactlyOnceWith(
       ACTION_URL,
       expect.objectContaining({ data: { title: "a", memo: "" }, method: "PUT" }),
     );
   });
 
   it("422 のフィールドのエラーを onValidationError に渡し、toast は出さずに false を返す", async () => {
-    vi.mocked(submitAction).mockResolvedValue({
+    vi.mocked(action).mockResolvedValue({
       ok: false,
       error: actionError(422, { errors: { title: "必須です" } }),
     });
@@ -90,7 +89,7 @@ describe("usePageAction", () => {
   });
 
   it("フィールドのエラーを持たない失敗は固定の文言の toast に出して false を返す", async () => {
-    vi.mocked(submitAction).mockResolvedValue({
+    vi.mocked(action).mockResolvedValue({
       ok: false,
       error: actionError(409, { message: "conflict: id=42" }),
     });
@@ -105,7 +104,7 @@ describe("usePageAction", () => {
   });
 
   it("onValidationError を渡さずに 422 が来たら、警告を残して toast に出す", async () => {
-    vi.mocked(submitAction).mockResolvedValue({
+    vi.mocked(action).mockResolvedValue({
       ok: false,
       error: actionError(422, { errors: { title: "必須です" } }),
     });
@@ -128,7 +127,7 @@ describe("usePageAction", () => {
     { note: "errors の値が文字列でない", body: { errors: { title: 5 } } },
     { note: "body が文字列", body: "Unprocessable Content" },
   ])("422 の body の $note なら、フィールドに写さず toast に出す", async ({ body }) => {
-    vi.mocked(submitAction).mockResolvedValue({ ok: false, error: actionError(422, body) });
+    vi.mocked(action).mockResolvedValue({ ok: false, error: actionError(422, body) });
     const onValidationError = vi.fn();
     const { result } = await renderHook(() => usePageAction(ACTION_URL, { onValidationError }), {
       wrapper: WithToaster,
@@ -140,7 +139,7 @@ describe("usePageAction", () => {
   });
 
   it("422 のフィールドのエラーが空なら、警告を残して toast に出す", async () => {
-    vi.mocked(submitAction).mockResolvedValue({
+    vi.mocked(action).mockResolvedValue({
       ok: false,
       error: actionError(422, { errors: {} }),
     });
@@ -160,7 +159,7 @@ describe("usePageAction", () => {
 
   it("action が throw した失敗は、生の error を警告に残し、固定の文言の toast に出して false を返す", async () => {
     const error = actionError(500, null);
-    vi.mocked(submitAction).mockRejectedValue(error);
+    vi.mocked(action).mockRejectedValue(error);
     const { result } = await renderHook(() => usePageAction(ACTION_URL, {}), {
       wrapper: WithToaster,
     });
@@ -171,7 +170,7 @@ describe("usePageAction", () => {
   });
 
   it("onSuccess が throw したら run は reject し、error を console.error に残す", async () => {
-    vi.mocked(submitAction).mockResolvedValue({ ok: true, pageData: undefined });
+    vi.mocked(action).mockResolvedValue({ ok: true, pageData: undefined });
     const error = new Error("onSuccess failed");
     const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
     const { result } = await renderHook(() =>
@@ -189,93 +188,28 @@ describe("usePageAction", () => {
     });
   });
 
-  // Void は検証の失敗を action の URL のページとして描き直すので、ページの query は action の URL が運ぶ
-  it("ページの query を、名前つきの action の URL の後ろに & で続けて送る", async () => {
-    vi.mocked(submitAction).mockResolvedValue({ ok: true, pageData: undefined });
-    const { result } = await renderHook(() =>
-      usePageAction("/page-action-named-test?save", { pageQuery: "new&q=%E4%BC%9A" }),
-    );
-
-    await result.current.run({ title: "a" });
-
-    expect(submitAction).toHaveBeenCalledExactlyOnceWith(
-      expect.anything(),
-      "/page-action-named-test?save&new&q=%E4%BC%9A",
-      expect.objectContaining({ data: { title: "a" } }),
-    );
-  });
-
-  it("動的な page の params を path の segment に展開し、ページの query はそのまま後ろに載せる", async () => {
-    vi.mocked(submitAction).mockResolvedValue({ ok: true, pageData: undefined });
+  it("method・params・preserveScroll と送る値を、そのまま action() に渡す", async () => {
+    vi.mocked(action).mockResolvedValue({ ok: true, pageData: undefined });
     const { result } = await renderHook(() =>
       usePageAction("/page-action-params-test/:id?save", {
+        method: "PUT",
         params: { id: "a/b" },
-        pageQuery: "q=%E4%BC%9A",
+        preserveScroll: true,
       }),
     );
 
     await result.current.run({ title: "a" });
 
-    expect(submitAction).toHaveBeenCalledExactlyOnceWith(
-      expect.anything(),
-      "/page-action-params-test/a%2Fb?save&q=%E4%BC%9A",
-      expect.objectContaining({ data: { title: "a" } }),
-    );
-  });
-
-  it("名前の無い action では、ページの query を ? で続けて送る", async () => {
-    vi.mocked(submitAction).mockResolvedValue({ ok: true, pageData: undefined });
-    const { result } = await renderHook(() => usePageAction(ACTION_URL, { pageQuery: "edit=1" }));
-
-    await result.current.run({ title: "a", memo: "" });
-
-    expect(submitAction).toHaveBeenCalledExactlyOnceWith(
-      expect.anything(),
-      `${ACTION_URL}?edit=1`,
-      expect.objectContaining({ data: { title: "a", memo: "" } }),
-    );
-  });
-
-  // 決着が新しい props の commit を待つと、Action の中の await が commit と互いを待って決着しない (ADR-0015)
-  it("POST で、shell の到着で決着する指定とクロスフェードにしない指定を付けて送り、scroll の指定は既定で渡さない", async () => {
-    vi.mocked(submitAction).mockResolvedValue({ ok: true, pageData: undefined });
-    const { result } = await renderHook(() => usePageAction(ACTION_URL, {}));
-
-    await result.current.run({ title: "a", memo: "" });
-
-    expect(submitAction).toHaveBeenCalledExactlyOnceWith(expect.anything(), ACTION_URL, {
-      method: "POST",
-      data: { title: "a", memo: "" },
-      preserveScroll: undefined,
-      viewTransition: false,
-      _resolveOnShell: true,
+    expect(action).toHaveBeenCalledExactlyOnceWith("/page-action-params-test/:id?save", {
+      method: "PUT",
+      params: { id: "a/b" },
+      preserveScroll: true,
+      data: { title: "a" },
     });
   });
 
-  it("preserveScroll を渡すと、決着のあとの commit で scroll の位置を保つ指定を付けて送る", async () => {
-    vi.mocked(submitAction).mockResolvedValue({ ok: true, pageData: undefined });
-    const { result } = await renderHook(() =>
-      usePageAction(ACTION_URL, { method: "PUT", preserveScroll: true }),
-    );
-
-    await result.current.run({ title: "a", memo: "" });
-
-    expect(submitAction).toHaveBeenCalledExactlyOnceWith(
-      expect.anything(),
-      ACTION_URL,
-      expect.objectContaining({ method: "PUT", preserveScroll: true }),
-    );
-  });
-
-  it("? で始まるページの query は、ページが読めない key になるので呼び出しの誤りとして throw する", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    await expect(
-      renderHook(() => usePageAction(ACTION_URL, { pageQuery: "?edit=1" })),
-    ).rejects.toThrow("pageQuery は ? と & を除いて渡す");
-  });
-
   it("遷移などで取り消された送信は、toast も警告も出さずに false を返す", async () => {
-    vi.mocked(submitAction).mockRejectedValue(new DOMException("Navigation aborted", "AbortError"));
+    vi.mocked(action).mockRejectedValue(new DOMException("Navigation aborted", "AbortError"));
     const { result } = await renderHook(() => usePageAction(ACTION_URL, {}), {
       wrapper: WithToaster,
     });
@@ -286,7 +220,7 @@ describe("usePageAction", () => {
   });
 
   it("Action の中で throw した失敗は、error boundary に届かず toast に出る", async () => {
-    vi.mocked(submitAction).mockRejectedValue(actionError(500, null));
+    vi.mocked(action).mockRejectedValue(actionError(500, null));
 
     function Harness() {
       const { run } = usePageAction(ACTION_URL, {});
@@ -310,7 +244,7 @@ describe("usePageAction", () => {
 
   it("Action を持つ部品が送信中に消えても、そのあとの失敗は toast に出る", async () => {
     const failed = Promise.withResolvers<never>();
-    vi.mocked(submitAction).mockReturnValue(failed.promise);
+    vi.mocked(action).mockReturnValue(failed.promise);
 
     function DeleteButton({ onStart }: { onStart: () => void }) {
       const { run } = usePageAction(ACTION_URL, {});
@@ -334,7 +268,7 @@ describe("usePageAction", () => {
     );
 
     await screen.getByRole("button", { name: "削除" }).click();
-    await expect.poll(() => submitAction).toHaveBeenCalledOnce();
+    await expect.poll(() => action).toHaveBeenCalledOnce();
     await expect.element(screen.getByText("閉じた")).toBeVisible();
     failed.reject(actionError(500, null));
     await expect.element(screen.getByText(MUTATION_ERROR_FALLBACK_MESSAGE)).toBeVisible();
@@ -371,12 +305,12 @@ function NoteForm() {
   );
 }
 
-// 上の describe は `submitAction` を mock する。ここでは Void の `submitAction` を通し、Void が作る失敗
+// 上の describe は `action` を mock する。ここでは Void の `action` を通し、Void が作る失敗
 // (422 の body、throw する `VoidActionError`) を `run` が読めることを見る。router の `visit` だけを差し替える
-describe("usePageAction が Void の submitAction から受ける失敗", () => {
+describe("usePageAction が Void の action から受ける失敗", () => {
   beforeEach(async () => {
-    const actual = await vi.importActual<typeof import("void/pages-client")>("void/pages-client");
-    vi.mocked(submitAction).mockImplementation(actual.submitAction);
+    const actual = await vi.importActual<typeof import("@void/react")>("@void/react");
+    vi.mocked(action).mockImplementation(actual.action);
     vi.spyOn(console, "warn").mockImplementation(() => {});
   });
 
@@ -411,6 +345,21 @@ describe("usePageAction が Void の submitAction から受ける失敗", () => 
     await expect(result.current.run({ title: "a", memo: "" })).resolves.toBe(false);
     await expect.element(page.getByText(SESSION_EXPIRED_MESSAGE)).toBeVisible();
   });
+
+  // action の URL にページの query を載せないので、検証の失敗の描き直しと、action が `c.req.query()` で読む条件は、
+  // Void がページの query を足すことに頼る (Void docs「Actions & Forms」の Query parameters after submission)
+  it("今のページと同じ path へ送ると、Void がページの query を足して送る", async () => {
+    const original = window.location.href;
+    onTestFinished(() => {
+      window.history.replaceState(window.history.state, "", original);
+    });
+    window.history.replaceState(window.history.state, "", `${ACTION_URL}?new=&q=x`);
+    const router = createFakeRouter();
+    const { result } = await renderWithRouter(router);
+
+    await expect(result.current.run({ title: "a", memo: "" })).resolves.toBe(true);
+    expect(router.visits.map((visit) => visit.url)).toEqual([`${ACTION_URL}?new=&q=x`]);
+  });
 });
 
 const LABEL_OF: Record<string, string> = { title: "タイトル", memo: "メモ" };
@@ -424,7 +373,7 @@ describe("usePageAction を TanStack Form から使う", () => {
     { label: "タイトル", name: "title", note: "検証を持つ field" },
     { label: "メモ", name: "memo", note: "検証を持たない field" },
   ])("422 のエラーを $note に出し、入力を変えると消え、もう一度送れる", async ({ label, name }) => {
-    vi.mocked(submitAction).mockResolvedValue({
+    vi.mocked(action).mockResolvedValue({
       ok: false,
       error: actionError(422, { errors: { [name]: "サーバーが受け付けませんでした" } }),
     });
@@ -439,16 +388,16 @@ describe("usePageAction を TanStack Form から使う", () => {
     await userEvent.type(input, "リスト");
     await expectRemoved(screen.getByText("サーバーが受け付けませんでした"));
 
-    vi.mocked(submitAction).mockResolvedValue({ ok: true, pageData: undefined });
+    vi.mocked(action).mockResolvedValue({ ok: true, pageData: undefined });
     await screen.getByRole("button", { name: "保存" }).click();
-    await expect.poll(() => submitAction).toHaveBeenCalledTimes(2);
+    await expect.poll(() => action).toHaveBeenCalledTimes(2);
   });
 
   it.each([
     { name: "title", note: "検証を持つ field" },
     { name: "memo", note: "検証を持たない field" },
   ])("$note に 422 が出たあと、入力を変えずにもう一度送れる", async ({ name }) => {
-    vi.mocked(submitAction).mockResolvedValue({
+    vi.mocked(action).mockResolvedValue({
       ok: false,
       error: actionError(422, { errors: { [name]: "サーバーが受け付けませんでした" } }),
     });
@@ -460,11 +409,10 @@ describe("usePageAction を TanStack Form から使う", () => {
 
     // 決着後の focus はエラーの欄にある。その欄から送信ボタンを押す
     await expect.element(screen.getByRole("textbox", { name: LABEL_OF[name] })).toHaveFocus();
-    vi.mocked(submitAction).mockResolvedValue({ ok: true, pageData: undefined });
+    vi.mocked(action).mockResolvedValue({ ok: true, pageData: undefined });
     await screen.getByRole("button", { name: "保存" }).click();
-    await expect.poll(() => submitAction).toHaveBeenCalledTimes(2);
-    expect(submitAction).toHaveBeenLastCalledWith(
-      expect.anything(),
+    await expect.poll(() => action).toHaveBeenCalledTimes(2);
+    expect(action).toHaveBeenLastCalledWith(
       ACTION_URL,
       expect.objectContaining({ data: { title: "買い物", memo: "" } }),
     );
@@ -475,7 +423,7 @@ describe("usePageAction を TanStack Form から使う", () => {
     { name: "title", note: "検証を持つ field" },
     { name: "memo", note: "検証を持たない field" },
   ])("$note の 422 のエラーは、入力を変えずに欄を離れても残る", async ({ name }) => {
-    vi.mocked(submitAction).mockResolvedValue({
+    vi.mocked(action).mockResolvedValue({
       ok: false,
       error: actionError(422, { errors: { [name]: "サーバーが受け付けませんでした" } }),
     });
@@ -494,7 +442,7 @@ describe("usePageAction を TanStack Form から使う", () => {
   });
 
   it("別の field のエラーの原因を直して送ると、送れて、古いエラーが消える", async () => {
-    vi.mocked(submitAction).mockResolvedValue({
+    vi.mocked(action).mockResolvedValue({
       ok: false,
       error: actionError(422, { errors: { memo: "タイトルと同じメモは保存できません" } }),
     });
@@ -505,12 +453,11 @@ describe("usePageAction を TanStack Form から使う", () => {
     await screen.getByRole("button", { name: "保存" }).click();
     await expect.element(screen.getByText("タイトルと同じメモは保存できません")).toBeVisible();
 
-    vi.mocked(submitAction).mockResolvedValue({ ok: true, pageData: undefined });
+    vi.mocked(action).mockResolvedValue({ ok: true, pageData: undefined });
     await userEvent.fill(screen.getByRole("textbox", { name: "タイトル" }), "買い物リスト");
     await screen.getByRole("button", { name: "保存" }).click();
-    await expect.poll(() => submitAction).toHaveBeenCalledTimes(2);
-    expect(submitAction).toHaveBeenLastCalledWith(
-      expect.anything(),
+    await expect.poll(() => action).toHaveBeenCalledTimes(2);
+    expect(action).toHaveBeenLastCalledWith(
       ACTION_URL,
       expect.objectContaining({ data: { title: "買い物リスト", memo: "買い物" } }),
     );
@@ -518,7 +465,7 @@ describe("usePageAction を TanStack Form から使う", () => {
   });
 
   it("form に無い field のエラーは、警告を残して固定の文言の toast に出す", async () => {
-    vi.mocked(submitAction).mockResolvedValue({
+    vi.mocked(action).mockResolvedValue({
       ok: false,
       error: actionError(422, { errors: { dueDate: "期日が過ぎています" } }),
     });
@@ -538,7 +485,7 @@ describe("usePageAction を TanStack Form から使う", () => {
   });
 
   it("onSubmit の中で throw した失敗は、error boundary に届かず toast に出て、もう一度送れる", async () => {
-    vi.mocked(submitAction).mockRejectedValue(actionError(403, null));
+    vi.mocked(action).mockRejectedValue(actionError(403, null));
     const screen = await render(
       <WithToaster>
         <ErrorBoundary fallback={<p>境界で受けた</p>}>
@@ -552,8 +499,8 @@ describe("usePageAction を TanStack Form から使う", () => {
     await expect.element(screen.getByText(MUTATION_ERROR_FALLBACK_MESSAGE)).toBeVisible();
     await expectAbsent(screen.getByText("境界で受けた"));
 
-    vi.mocked(submitAction).mockResolvedValue({ ok: true, pageData: undefined });
+    vi.mocked(action).mockResolvedValue({ ok: true, pageData: undefined });
     await screen.getByRole("button", { name: "保存" }).click();
-    await expect.poll(() => submitAction).toHaveBeenCalledTimes(2);
+    await expect.poll(() => action).toHaveBeenCalledTimes(2);
   });
 });

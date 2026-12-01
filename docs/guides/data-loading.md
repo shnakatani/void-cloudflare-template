@@ -10,7 +10,7 @@
 | ドメインの schema と query と画面の部品は features に置き、server のファイルは薄く保ち、client から server のファイルの import を lint で止める | ADR-0055 |
 | 一覧の上に重ねるダイアログは、一覧のページの query で開き、保存と削除は一覧の絶対 URL へ redirect して条件を保つ                                | ADR-0056 |
 | 検索の条件は、打鍵が止まったときと Enter で URL に replace で書き、loader は読み込みの失敗と見つからない行を値で返す                            | ADR-0057 |
-| 遷移は Void の View Transitions でクロスフェードにし、送信とダイアログの Popup はクロスフェードに混ぜない                                       | ADR-0058 |
+| 遷移と送信は Void の View Transitions でクロスフェードにし、再試行とダイアログの Popup はクロスフェードに混ぜない                               | ADR-0058 |
 | ページのデータは loader の props だけで読み、client に取得とキャッシュの層を置かず、リンクは既定で先読みしない                                  | ADR-0063 |
 
 ## how-to

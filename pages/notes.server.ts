@@ -22,10 +22,9 @@ export type Props = InferProps<typeof loader>;
 export const head = defineHead<Props>((_c, props) => ({ title: notesDocumentTitle(props) }));
 
 /**
- * 保存のあと戻る一覧の絶対 URL。画面は action の URL にページの query を載せて送る (`usePageAction` の `pageQuery`)。
- * 検証の失敗では Void がその URL のページを描き直すので、q とダイアログを開く query は body ではなく URL が運ぶ。
- * named action の相対の redirect は、action の URL に書いた query (`pageQuery` で載せた、ダイアログを開く `new`・`edit` を含む) を
- * 行き先に残す (Void の docs `reference/api/rewrites.md` の `c.redirect()`、Void 1.11.0) ので、絶対 URL で返す
+ * 保存と削除のあと戻る一覧の絶対 URL。今のページへの送信には Void がページの query を足す
+ * (Void docs「Actions & Forms」の Query parameters after submission) ので、q は `c.req.query()` で読める。
+ * redirect を絶対 URL で返す理由は `docs/guides/auth.md`「redirect を絶対 URL で書く理由」にある
  */
 function listUrlOf(q: string | undefined, requestUrl: string): string {
   return new URL(notesListUrl(v.parse(noteListFilterSchema, { q }).q), requestUrl).href;

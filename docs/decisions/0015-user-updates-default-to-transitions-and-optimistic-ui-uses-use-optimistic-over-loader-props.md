@@ -44,9 +44,9 @@ Void の React の adapter は、遷移を Transition として予約し、page 
 patch を当てない 1.4.0 で、`ActionButton` の Action の `await run()` は 12 秒待っても resolve せず、props も入れ替わらなかった (2026-11-02 に dev で確認)。
 上流は voidzero-dev/void#643 を受けて main の commit 5fd23eb で直し、React の `action()` を shell の到着で resolve する形にした (`createActionClient({ _resolveOnShell: true })`)。
 2026-11-02 時点の記録では、5fd23eb の `action()` は、受けた値に `_resolveOnShell` を足して `submitAction` (`void/pages-client`) に渡すだけだった。`@void/react` 1.4.0 の `useForm` は、同じ値を `submitAction` に直に渡していた (`packages/react/src/runtime/use-form.ts`)。
-`usePageAction` も、`action()` の中身を写した関数で `submitAction` に `_resolveOnShell: true` を直に渡す (ADR-0016「mutation の書き方」)。
+`usePageAction` は `action()` で送る (ADR-0016「mutation の書き方」)。2026-12-02 時点 (`@void/react` 1.12.2) の記録でも、`action()` は `createActionClient({ _resolveOnShell: true })` が返す関数だった (`dist/action-*.mjs`)。
 
-`_resolveOnShell` を付けて、2 秒待つ action を `ActionButton` の Action から送ると、次の順に決着した (2026-11-02、dev、30 ms ごとの標本、react 19.3.1。5fd23eb の変更を当てた `action()` で測った。`usePageAction` が `submitAction` に渡す値と同じ)。
+`_resolveOnShell` を付けて、2 秒待つ action を `ActionButton` の Action から送ると、次の順に決着した (2026-11-02、dev、30 ms ごとの標本、react 19.3.1。5fd23eb の変更を当てた `action()` で測った)。
 
 | 時点 (送信の開始から) | 起きたこと                                       |
 | --------------------- | ------------------------------------------------ |
@@ -114,7 +114,7 @@ page の props の入れ替わりは Transition の中なので対象になり�
 - mutation の pending の源が Transition の `isPending` に一本化される。項目の busy は `useOptimistic` の値から描く
 - Transition 化で得るのは pending の自動管理、部品契約の統一、pending の切り替えと props の入れ替わりを `<ViewTransition>` で装飾できること (推論) の 3 つ。Action の実行順は Transition が保証しない (`useTransition` リファレンスの Troubleshooting「My state updates in Transitions are out of order」)。順序を保つのは `useActionState` と `<form>` の action である (同)
 - props が Transition の外で入れ替わる設定 (`navigationFallback`) は、2026-11-03 時点の 1.4.0 では渡す口が無かった。口ができて使うときは、楽観値と新しい props が別の描画になりうるので、この ADR を決め直す
-- Action の中で `await run()` が決着するのは、`usePageAction` が渡す `_resolveOnShell` に依っている。`VisitOptions` の `@internal` の option なので、Void を上げたら、`ActionButton` の Action で `run` を await し、pending が解けて props が入れ替わることを dev で確かめる。名前が型から消えれば `vp check` が落ちるが、`src/hooks/use-page-action.test.tsx` は `submitAction` を mock するので、名前を保って意味が変わったときは `vp run verify` が捕まえない
+- Action の中で `await run()` が決着するのは、`action()` が既定で付ける `_resolveOnShell` に依っている。Void docs は、await する mutation に `action()` を案内する (「Actions & Forms」の "For an awaitable mutation, use `action()`.")。`src/hooks/use-page-action.test.tsx` は `action` を mock するので、決着の時点が変わっても `vp run verify` は捕まえない。Void を上げたら、`ActionButton` の Action で `run` を await し、pending が解けて props が入れ替わることを dev で確かめる
 - 再評価条件: Void か React を上げて、`action()` が resolve する時点や、props を入れ替える Transition が Action の終わりを待つかが変わったら、楽観表示の reducer の前提と ADR-0017 の完了点を確かめ直す
 
 ## 出典

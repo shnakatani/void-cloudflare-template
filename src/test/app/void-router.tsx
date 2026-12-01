@@ -1,5 +1,5 @@
-import { NavigationContext, RouterContext, SharedContext } from "@void/react";
-import { useMemo, useSyncExternalStore, type ReactNode } from "react";
+import { NavigationContext, RouterContext, SharedContext, setActionRouter } from "@void/react";
+import { useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import type { NavigationState, VisitOptions, VoidRouter } from "void/pages-client";
 import type { RouteUrlInput } from "void/routes";
 
@@ -111,6 +111,11 @@ export function VoidRouterProvider({
       },
     };
   }, [href, router]);
+  // Void の `action()` は、`useRouter()` ではなく `setActionRouter` で登録した router で送る。Void は起動時にページの router を
+  // 登録する (`@void/react` 1.12.2 の `runtime/pages-client.mjs`) ので、偽の router も同じく登録し、送信を `visit` に通す
+  useEffect(() => {
+    setActionRouter(value);
+  }, [value]);
   return (
     <RouterContext.Provider value={value}>
       <NavigationContext.Provider value={navigation ?? idleNavigation}>
