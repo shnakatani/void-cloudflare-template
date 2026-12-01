@@ -1,6 +1,6 @@
 import * as v from "valibot";
 import type { NavigationState } from "void/pages-client";
-import { routeUrl, type RouteQuery } from "void/routes";
+import { routeUrl, type RouteQuery, type RouteUrl } from "void/routes";
 
 import { NOTES_PATH } from "./notes-path";
 import { noteIdSchema, noteListFilterSchema, type Note } from "./schema";
@@ -43,15 +43,15 @@ function listQuery(q: string): RouteQuery {
   return { [QUERY_KEY]: q === "" ? undefined : q };
 }
 
-export function notesListUrl(q: string): string {
+export function notesListUrl(q: string): RouteUrl {
   return routeUrl(NOTES_PATH, { query: listQuery(q) });
 }
 
-export function noteCreateUrl(q: string): string {
+export function noteCreateUrl(q: string): RouteUrl {
   return routeUrl(NOTES_PATH, { query: { [CREATE_KEY]: "", ...listQuery(q) } });
 }
 
-export function noteEditUrl(id: Note["id"], q: string): string {
+export function noteEditUrl(id: Note["id"], q: string): RouteUrl {
   return routeUrl(NOTES_PATH, { query: { [EDIT_KEY]: id, ...listQuery(q) } });
 }
 

@@ -16,8 +16,8 @@ describe("visitInAction", () => {
   it("resolveOn: data を足して router.visit に渡し、visit の決着まで待つ", async () => {
     let settle: (value: undefined) => void = () => {};
     const visit = vi.fn(() => new Promise<undefined>((resolve) => (settle = resolve)));
-    const pending = visitInAction({ visit }, "/next", { replace: true });
-    expect(visit).toHaveBeenCalledWith("/next", { replace: true, resolveOn: "data" });
+    const pending = visitInAction({ visit }, "/notes", { replace: true });
+    expect(visit).toHaveBeenCalledWith("/notes", { replace: true, resolveOn: "data" });
     await expect(Promise.race([pending, Promise.resolve("pending")])).resolves.toBe("pending");
     settle(undefined);
     await expect(pending).resolves.toBeUndefined();
@@ -29,15 +29,15 @@ describe("visitInAction", () => {
     vi.stubGlobal("window", { location: { href: "http://localhost/login" } });
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     await expect(
-      visitInAction({ visit: () => Promise.reject(error) }, "/next?q=a"),
+      visitInAction({ visit: () => Promise.reject(error) }, "/notes?q=a"),
     ).resolves.toBeUndefined();
     expect(consoleError).toHaveBeenCalledWith("[visitInAction] visit failed", {
-      url: "/next?q=a",
+      url: "/notes?q=a",
       error,
     });
     expect(loadDocument).toHaveBeenCalledWith({
       kind: "assign",
-      url: new URL("http://localhost/next?q=a"),
+      url: new URL("http://localhost/notes?q=a"),
     });
   });
 });

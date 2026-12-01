@@ -1,3 +1,5 @@
+import type { RouteUrl } from "void/routes";
+
 import type { NoteView } from "./notes-page-data";
 import { noteEditUrl } from "./notes-url";
 import type { Note } from "./schema";
@@ -14,7 +16,7 @@ export type NoteRow = {
    * 前の削除は知らされずに起きない (ADR-0017)。進んでいる間は、どの行の削除も始めさせない
    */
   readonly isDeleteBlocked: boolean;
-  readonly editHref: string;
+  readonly editHref: RouteUrl;
   readonly isEditPending: boolean;
 };
 

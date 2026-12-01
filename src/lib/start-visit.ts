@@ -1,4 +1,5 @@
 import type { VisitOptions, VoidRouter } from "void/pages-client";
+import type { Href } from "void/routes";
 
 import { toastMutationError } from "./mutation-error";
 
@@ -11,7 +12,7 @@ import { toastMutationError } from "./mutation-error";
  */
 export function startVisit(
   router: Pick<VoidRouter, "visit">,
-  url: string,
+  url: Href,
   options?: VisitOptions,
 ): void {
   router.visit(url, options).catch((error: unknown) => {

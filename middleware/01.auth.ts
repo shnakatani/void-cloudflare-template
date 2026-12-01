@@ -22,7 +22,7 @@ export default defineMiddleware(async (c, next) => {
     case "redirect":
       // middleware の c.redirect は相対の path でも request の query を足さない (Void の docs「Redirects」) が、すべての c.redirect を
       // 絶対 URL にそろえ、verify:auth-redirect も絶対 URL で比べる (docs/guides/auth.md「redirect を絶対 URL で書く理由」)
-      return c.redirect(new URL(guard.path, c.req.url).href);
+      return c.redirect(new URL(guard.path, c.req.url));
     case "unauthorized":
       // handler の requireAuth(c) と同じ応答にする
       throw new HTTPException(401, { message: "Unauthorized" });
