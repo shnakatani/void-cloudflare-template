@@ -2,7 +2,7 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { action } from "@void/react";
 import { useState, type ReactNode } from "react";
 import { ErrorBoundary } from "react-error-boundary";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { render, renderHook } from "vitest-browser-react";
 import { VoidActionError } from "void/pages-client";
@@ -21,7 +21,6 @@ import { usePageAction, usePageActionForm } from "./use-page-action";
 declare module "void/routes" {
   interface PageActionMap {
     "/page-action-test": { body: { title: string; memo: string } };
-    "/page-action-named-test": { actions: { save: { body: { title: string } } } };
     "/page-action-params-test/:id": {
       actions: { save: { body: { title: string } } };
       params: { id: string };
@@ -345,6 +344,21 @@ describe("usePageAction が Void の action から受ける失敗", () => {
 
     await expect(result.current.run({ title: "a", memo: "" })).resolves.toBe(false);
     await expect.element(page.getByText(SESSION_EXPIRED_MESSAGE)).toBeVisible();
+  });
+
+  // action の URL にページの query を載せないので、検証の失敗の描き直しと、action が `c.req.query()` で読む条件は、
+  // Void がページの query を足すことに頼る (Void docs「Actions & Forms」の Query parameters after submission)
+  it("今のページと同じ path へ送ると、Void がページの query を足して送る", async () => {
+    const original = window.location.href;
+    onTestFinished(() => {
+      window.history.replaceState(window.history.state, "", original);
+    });
+    window.history.replaceState(window.history.state, "", `${ACTION_URL}?new=&q=x`);
+    const router = createFakeRouter();
+    const { result } = await renderWithRouter(router);
+
+    await expect(result.current.run({ title: "a", memo: "" })).resolves.toBe(true);
+    expect(router.visits.map((visit) => visit.url)).toEqual([`${ACTION_URL}?new=&q=x`]);
   });
 });
 
