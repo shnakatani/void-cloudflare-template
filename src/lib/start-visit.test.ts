@@ -14,8 +14,8 @@ describe("startVisit", () => {
 
   it("options を router.visit へそのまま渡す", () => {
     const visit = vi.fn(() => Promise.resolve(undefined));
-    startVisit({ visit }, "/notes?q=a", { replace: true, preserveScroll: true });
-    expect(visit).toHaveBeenCalledWith("/notes?q=a", { replace: true, preserveScroll: true });
+    startVisit({ visit }, "/?q=a", { replace: true, preserveScroll: true });
+    expect(visit).toHaveBeenCalledWith("/?q=a", { replace: true, preserveScroll: true });
   });
 
   it("visit が reject したら toast に出す", async () => {

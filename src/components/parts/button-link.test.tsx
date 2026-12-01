@@ -25,21 +25,27 @@ async function renderWithRouter(children: ReactNode, router = createFakeRouter("
 
 describe("ButtonLink", () => {
   it("リンクテキストが表示される", async () => {
-    const { screen } = await renderWithRouter(<ButtonLink href="/notes">メモ一覧へ</ButtonLink>);
+    const { screen } = await renderWithRouter(
+      <ButtonLink href="/signup">アカウントを作る</ButtonLink>,
+    );
 
-    await expectText(screen, "メモ一覧へ");
+    await expectText(screen, "アカウントを作る");
   });
 
   it("href を持つ a 要素として描画される", async () => {
-    const { screen } = await renderWithRouter(<ButtonLink href="/notes">メモ一覧へ</ButtonLink>);
+    const { screen } = await renderWithRouter(
+      <ButtonLink href="/signup">アカウントを作る</ButtonLink>,
+    );
 
-    await expect.element(screen.getByRole("link")).toHaveAttribute("href", "/notes");
+    await expect.element(screen.getByRole("link")).toHaveAttribute("href", "/signup");
   });
 
   // registry の子孫セレクタ (button-group.tsx の `[data-slot=button]` 等) が
   // Button と同じ意匠のリンクも対象に含められるようにする
   it("registry の Button と同じ data-slot を持つ", async () => {
-    const { screen } = await renderWithRouter(<ButtonLink href="/notes">メモ一覧へ</ButtonLink>);
+    const { screen } = await renderWithRouter(
+      <ButtonLink href="/signup">アカウントを作る</ButtonLink>,
+    );
 
     await expect.element(screen.getByRole("link")).toHaveAttribute("data-slot", "button");
   });
@@ -47,7 +53,7 @@ describe("ButtonLink", () => {
   // registry の link variant は下線つきのテキストリンクとして描く (Empty 状態の CTA の意匠)
   it("variant=link は下線を持つ", async () => {
     const { screen } = await renderWithRouter(
-      <ButtonLink variant="link" size="sm" href="/notes">
+      <ButtonLink variant="link" size="sm" href="/signup">
         新規登録する
       </ButtonLink>,
     );
@@ -57,21 +63,21 @@ describe("ButtonLink", () => {
 
   it("クリックで遷移を要求する", async () => {
     const { router, screen } = await renderWithRouter(
-      <ButtonLink href="/notes">メモ一覧へ</ButtonLink>,
+      <ButtonLink href="/signup">アカウントを作る</ButtonLink>,
     );
 
     await screen.getByRole("link").click();
 
-    expect(router.visits.map((visit) => visit.url)).toEqual(["/notes"]);
+    expect(router.visits.map((visit) => visit.url)).toEqual(["/signup"]);
   });
 
   it("disabled の間は aria-disabled のリンクのまま focus を受け、押しても Enter でも遷移を要求しない", async () => {
     const { router, screen } = await renderWithRouter(
-      <ButtonLink href="/notes" disabled>
-        メモ一覧へ
+      <ButtonLink href="/signup" disabled>
+        アカウントを作る
       </ButtonLink>,
     );
-    const link = screen.getByRole("link", { name: "メモ一覧へ" });
+    const link = screen.getByRole("link", { name: "アカウントを作る" });
     await expect.element(link).toHaveAttribute("aria-disabled", "true");
 
     // pointer を受けないので、ヒットテストを越える force でも a には届かない。キーボードの押下で確かめる
@@ -86,34 +92,34 @@ describe("ButtonLink", () => {
 
   it("disabled が解けると、focus を持ったまま押せるようになる", async () => {
     const { router, screen } = await renderWithRouter(
-      <ButtonLink href="/notes" disabled>
-        メモ一覧へ
+      <ButtonLink href="/signup" disabled>
+        アカウントを作る
       </ButtonLink>,
     );
-    const link = screen.getByRole("link", { name: "メモ一覧へ" });
+    const link = screen.getByRole("link", { name: "アカウントを作る" });
     await userEvent.tab();
     await expect.element(link).toHaveFocus();
 
     await screen.rerender(
       <VoidRouterProvider router={router}>
-        <ButtonLink href="/notes">メモ一覧へ</ButtonLink>
+        <ButtonLink href="/signup">アカウントを作る</ButtonLink>
       </VoidRouterProvider>,
     );
     await expect.element(link).not.toHaveAttribute("aria-disabled");
     await expect.element(link).toHaveFocus();
     await userEvent.keyboard("{Enter}");
 
-    expect(router.visits.map((visit) => visit.url)).toEqual(["/notes"]);
+    expect(router.visits.map((visit) => visit.url)).toEqual(["/signup"]);
   });
 
   it("isPending の間も幅と名前を変えず、Spinner を見せる", async () => {
     const { screen } = await renderWithRouter(
       <>
-        <ButtonLink href="/notes" isPending={false}>
-          メモ一覧へ
+        <ButtonLink href="/signup" isPending={false}>
+          アカウントを作る
         </ButtonLink>
-        <ButtonLink href="/notes" isPending>
-          メモ一覧へ
+        <ButtonLink href="/signup" isPending>
+          アカウントを作る
         </ButtonLink>
       </>,
     );
@@ -121,7 +127,7 @@ describe("ButtonLink", () => {
     const pending = screen.getByRole("link").last();
 
     await expect.element(pending.getBySlot("spinner")).toBeVisible();
-    await expect.element(pending).toHaveAccessibleName("メモ一覧へ");
+    await expect.element(pending).toHaveAccessibleName("アカウントを作る");
     const idleWidth = idle.element().getBoundingClientRect().width;
     await expect.poll(() => pending.element().getBoundingClientRect().width).toBe(idleWidth);
   });
@@ -133,22 +139,22 @@ describe("ButtonLink", () => {
       <Tooltip>
         <TooltipTrigger
           render={
-            <ButtonLink href="/notes" variant="ghost">
-              メモ一覧へ
+            <ButtonLink href="/signup" variant="ghost">
+              アカウントを作る
             </ButtonLink>
           }
         />
         <TooltipContent>一覧を開く</TooltipContent>
       </Tooltip>,
     );
-    const link = screen.getByRole("link", { name: "メモ一覧へ" });
+    const link = screen.getByRole("link", { name: "アカウントを作る" });
 
-    await expect.element(link).toHaveAttribute("href", "/notes");
+    await expect.element(link).toHaveAttribute("href", "/signup");
     await userEvent.hover(link);
     await expect.element(screen.getByText("一覧を開く")).toBeVisible();
     await link.click();
 
-    expect(router.visits.map((visit) => visit.url)).toEqual(["/notes"]);
+    expect(router.visits.map((visit) => visit.url)).toEqual(["/signup"]);
   });
 
   // render が渡す ref が、Link が prefetch="visible" の観測に使う内部の ref に代わる (@void/react 1.11.0)。
@@ -169,8 +175,8 @@ describe("ButtonLink", () => {
       <Tooltip>
         <TooltipTrigger
           render={
-            <ButtonLink href="/notes" prefetch="visible">
-              メモ一覧へ
+            <ButtonLink href="/signup" prefetch="visible">
+              アカウントを作る
             </ButtonLink>
           }
         />
@@ -178,7 +184,7 @@ describe("ButtonLink", () => {
       </Tooltip>,
       router,
     );
-    await expect.element(screen.getByRole("link", { name: "メモ一覧へ" })).toBeVisible();
+    await expect.element(screen.getByRole("link", { name: "アカウントを作る" })).toBeVisible();
 
     // 対照の render に渡さないリンクは、上のリンクより後に観測を始める。対照の先読みが届いた時点で、
     // 上のリンクが先読みするならそれより先に届いている
@@ -187,8 +193,8 @@ describe("ButtonLink", () => {
         <Tooltip>
           <TooltipTrigger
             render={
-              <ButtonLink href="/notes" prefetch="visible">
-                メモ一覧へ
+              <ButtonLink href="/signup" prefetch="visible">
+                アカウントを作る
               </ButtonLink>
             }
           />

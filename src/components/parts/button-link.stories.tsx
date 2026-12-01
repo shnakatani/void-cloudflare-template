@@ -7,7 +7,7 @@ import { ButtonLink } from "./button-link";
 
 const meta = {
   component: ButtonLink,
-  args: { href: "/notes", children: "メモ一覧へ" },
+  args: { href: "/signup", children: "アカウントを作る" },
   argTypes: {
     variant: { control: "select", options: BUTTON_VARIANTS },
     size: { control: "select", options: BUTTON_SIZES },

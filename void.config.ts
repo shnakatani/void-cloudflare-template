@@ -52,7 +52,7 @@ export default defineConfig({
     // http の要求を 308 で HTTPS へ移す。HSTS は HTTPS の応答でしか効かないので、初めての http の訪問はこれが上げる。
     // localhost と loopback は http のまま (Void の docs「Redirects」の HTTP to HTTPS)
     alwaysUseHttps: true,
-    // Link・router.visit・c.redirect の行き先を route の型で検査する (ADR-0059)
+    // Link・router.visit の行き先を route の型で検査する (ADR-0059)
     typedRoutes: true,
     headers: {
       "/*": [

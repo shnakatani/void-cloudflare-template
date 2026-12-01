@@ -37,7 +37,7 @@ const OPTIONS_METHOD = "OPTIONS";
 
 /** middleware が要求に取る扱い。`redirect` は `path` へ送り、`unauthorized` は 401 で止め、`pass` は通す */
 export type AuthGuard =
-  | { readonly kind: "redirect"; readonly path: string }
+  | { readonly kind: "redirect"; readonly path: RoutePath }
   | { readonly kind: "unauthorized" }
   | { readonly kind: "pass" };
 
