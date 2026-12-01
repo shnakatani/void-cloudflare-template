@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { chunkLoadErrorDocumentLoad } from "./chunk-load-error";
+import { chunkLoadErrorDocumentLoad, documentLoadFor } from "./chunk-load-error";
 
 const home = new URL("http://localhost/");
 
@@ -70,5 +70,15 @@ describe("chunkLoadErrorDocumentLoad", () => {
     ["javascript:", "javascript:alert(1)"],
   ])("%s の行き先は開かない", (_, href) => {
     expect(chunkLoadErrorDocumentLoad(loading(href), home)).toBeNull();
+  });
+});
+
+describe("documentLoadFor", () => {
+  it("別の origin の行き先は開かない", () => {
+    expect(documentLoadFor(new URL("http://example.com/"), home)).toBeNull();
+  });
+
+  it("http(s) でない行き先は開かない", () => {
+    expect(documentLoadFor(new URL("javascript:alert(1)"), home)).toBeNull();
   });
 });
