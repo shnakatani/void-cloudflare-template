@@ -19,7 +19,7 @@ describe("startVisit", () => {
   });
 
   it("visit が reject したら toast に出す", async () => {
-    const error = new TypeError("Failed to fetch");
+    const error = new Error("pages: Missing page payload.");
     startVisit({ visit: () => Promise.reject(error) }, "/next");
     await expect.poll(() => vi.mocked(toastMutationError).mock.calls).toEqual([[error]]);
   });

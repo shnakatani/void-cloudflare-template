@@ -49,7 +49,8 @@ describe("登録の画面", () => {
     vi.mocked(auth.signUp.email).mockResolvedValue({ data: {}, error: null });
     const { screen, router } = await renderSignUp();
     await fillAndSubmit(screen);
-    await expect.poll(() => router.visits.map((visit) => visit.url)).toEqual(["/"]);
+    // Action の中の遷移なので、page data の時点で決着させる (resolveOn を渡さないと pending のまま止まる)
+    await expect.poll(() => router.visits).toEqual([{ url: "/", options: { resolveOn: "data" } }]);
     expect(auth.signUp.email).toHaveBeenCalledWith({
       name: "a",
       email: "a@example.com",

@@ -83,7 +83,7 @@ const form = useAppForm({
   onSubmit: async ({ value, formApi }) => {
     const input = v.parse(schema, value);
     if (await requestAuth(formApi, () => auth.signIn.email(input))) {
-      startVisit(router, HOME_PATH);
+      await visitInAction(router, HOME_PATH);
     }
   },
 });
@@ -95,7 +95,7 @@ const form = useAppForm({
 - 欄に写す Better Auth の error の code は `src/features/auth/auth-error.ts` の表が持つ。表に無い code は `console.warn` を残して toast に出す。新しい code を欄に出したいときは表に行を足す
 - `ActionForm` の `submitAction` には `submitClearingServerFieldErrors(form)` を渡す。2026-11-02 時点 (`@tanstack/form-core` 1.33.5) の記録では、`form.handleSubmit()` を直に渡すと、server のエラーを置いた欄の `errorMap.onSubmit` が submit の検証で消えず、form が二度と送れなかった (`src/lib/server-field-errors.ts` の docstring)
 - form でない操作 (ログアウトのボタン) は、`ActionButton` の `action` の中で client を呼び、reject と `error` を toast に出す (`src/features/auth/logout-button.tsx`)
-- 成功したあとの遷移は `src/lib/start-visit.ts` の `startVisit(router, path)` で始める。2026-11-02 時点 (Void 1.4.0) の記録では、Action の中で `await router.visit(path)` と書くと、ボタンが pending のまま止まり、遷移もしなかった (「遷移を待たずに Action を終える理由」)
+- 成功したあとの遷移は `src/lib/visit-in-action.ts` の `visitInAction(router, path)` で待つ。`resolveOn: "data"` を渡し、visit の reject を Action の reject にせず、`console.error` に残して行き先の文書を開く。`router.visit` を Action の中で直に await しない。`resolveOn` が無いとボタンが pending のまま止まり、reject は error boundary の外の部品 (header のログアウトのボタン) で画面を白くする (「Action の中で遷移を待つ理由」)
 
 ### auth の設定を変える
 
@@ -180,17 +180,30 @@ middleware が action の要求に 401 を返すと、Void の client は 401 �
 
 Void の docs は、route ごとの middleware を `defineHandler(middleware, handler)` で渡す形を書く ([Void docs「Server Routing」][] の Per-route middleware)。page の loader と action には渡さない。守るページごとに渡すと、渡し忘れたページが開く。global の middleware はすべての要求で page の loader と action の前に走り ([Void docs「Server Routing」][] の Global middleware)、`src/features/auth/access.ts` の `isUnder` が下位の path も守るので、既存の守る path の下に足したページは何も書かずに守られる (ADR-0053)。
 
-### 遷移を待たずに Action を終える理由
+### Action の中で遷移を待つ理由
 
-2026-11-02 時点 (`@void/react` 1.4.0) の記録では、GET の `router.visit` の Promise は、新しいページの描画が commit されてから決着し (`runtime/pages-client.ts` の `finishNavigation`)、Void はその描画を Transition で予約していた。React は進行中の Transition をまとめる ([React docs「useTransition」][] の Caveats: "If there are multiple ongoing Transitions, React currently batches them together.")。このため、Action の中で visit を await すると、Action は commit を待ち、commit は Action の終わりを待っていた。2026-11-02 に dev で、登録の送信のボタンが pending のまま止まり、URL も変わらなかった。
+Void の React の遷移は Transition として予約され ([Void docs「Pages API」][] の `useRouter()`)、既定の `await router.visit()` は React が新しいページを commit するまで決着しない ([Void docs「React navigation completion」][])。React は進行中の Transition をまとめる ([React docs「useTransition」][] の Caveats) ので、Action の中で既定の visit を await すると、Action は commit を待ち、commit は Action の終わりを待つ。2026-12-02 に Void 1.12.2 の dev で、ログインの `ActionForm` とログアウトの `ActionButton` のどちらも、6 秒たってもボタンが pending のまま、URL も変わらなかった。`resolveOn: "data"` の visit は遷移先の page data が揃った時点で決着し、Action は commit の前に終われる (同じ docs)。
 
-Void 1.4.0 の docs は programmatic な遷移を `router.visit('/users');` と await せずに書き ([Void docs「Pages Routing」][] の How Navigation Works)、1.5.0 の docs は transition の外の例で `await router.visit(profile)` と書く ([Void docs「Pages Routing」の v1.5.0][])。transition・`<form action>`・`useActionState` の中で `router.visit()` と `router.refresh()` を await すると決着しないことは、voidzero-dev/void#663 (2026-11-02、1.5.0) が表で示す。2026-11-03 時点 (Void 1.5.0) の記録では、`action()` と `useForm` は shell の到着で決着し、止まらなかった (ADR-0016)。`startVisit` は await しない形に、失敗を toast に出す処理を足したものである。待たないので、Action の pending は遷移の commit より先に解ける。
+visit の reject の扱いは、次の案から選んだ。
 
-voidzero-dev/void#663 を閉じた [Void の commit 2248088][] は、`router.visit()` と `router.refresh()` に `resolveOn: 'data' | 'commit'` を足し、docs「React navigation completion」で transition の中の await に `{ resolveOn: 'data' }` を案内する。この commit を含む最初の tag は v1.6.0 である。Action の中の遷移を `await router.visit(path, { resolveOn: "data" })` に置き換えるまでは、`startVisit` を使う (`src/lib/start-visit.ts` の docstring)。
+| 案                                                             | 結果                                                                                                                                                                                                                         | 採否     |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| catch せず、Action の reject として error boundary に任せる    | 境界に届くかは部品の置き場所で決まる。2026-12-02 に Void 1.12.2 の dev で、page data の JSON が読めない応答をログアウトの visit に返すと、header は root の layout の境界の外にあるので、`#app` が空になり画面が白くなった   | 却下     |
+| catch して toast に出す                                        | サインインとサインアウトは済んでいるので、「操作に失敗しました」は誤りになる。画面は前のページのまま残る                                                                                                                     | 却下     |
+| catch して `console.error` に残し、行き先の文書を開く          | 下の表のとおり、Void 自身も、通信の失敗と 500 では行き先を文書ごと読み込み直す。同じ JSON の応答で、ログインとログアウトのどちらも行き先の文書が開いた (2026-12-02)                                                          | **採用** |
+| `pages/` に `_error` を置き、Void の root の失敗の扱いに任せる | Void は境界の plan があるときだけ root に `onUncaughtError` を付ける (`@void/react` 1.12.2 の `runtime/pages-client.mjs`)。`_error` は server の失敗の応答も変えるが、このテンプレートは静的な 500 のページを返す (ADR-0050) | 却下     |
+
+2026-12-02 に Void 1.12.2 の dev で、ログインとログアウトの Action の中の `resolveOn: "data"` の visit を次のように失敗させると、どれも reject しなかった。reject したのは、page data の JSON が読めない応答のとき (上の表) で、`void` 1.12.2 の `dist/pages/client.mjs` を読むと、ページの chunk が読めないときも、`_error` などの境界の plan が無いこのテンプレートでは reject する。
+
+| 起きたこと                               | 測った Action | visit の決着 | 画面                                            |
+| ---------------------------------------- | ------------- | ------------ | ----------------------------------------------- |
+| 遷移先の page data の fetch が通信エラー | ログイン      | `undefined`  | 遷移先を文書ごと読み込み直した                  |
+| 遷移先の loader が 500                   | ログアウト    | `undefined`  | 遷移先を文書ごと読み込み直した                  |
+| 決着の前に、別の `Link` の遷移を始めた   | ログアウト    | `undefined`  | エラーの表示も unhandled rejection も出なかった |
 
 ## 出典
 
-本文の出典の名前がリンクになっている。名前と URL の対応は、この節のソースにあるリンクの定義が持つ。Void docs はリンクごとに版 (v1.4.0、v1.5.0、v1.11.0) を固定して指す。「Loaders」「Redirects」「Rewrites」「Edge Prerendering」「Not Found & Errors」「Environment variables」は v1.11.0 に固定した。そのうち「Edge Prerendering」「Not Found & Errors」「Environment variables」は、2026-11-24 に原文と照らした。Better Auth docs は 2026-11-02 に読んだ。
+本文の出典の名前がリンクになっている。名前と URL の対応は、この節のソースにあるリンクの定義が持つ。Void docs はリンクごとに版 (v1.4.0、v1.11.0、v1.12.2) を固定して指す。「Loaders」「Redirects」「Rewrites」「Edge Prerendering」「Not Found & Errors」「Environment variables」は v1.11.0 に固定した。そのうち「Edge Prerendering」「Not Found & Errors」「Environment variables」は、2026-11-24 に原文と照らした。Better Auth docs は 2026-11-02 に読んだ。
 
 [Void docs「Authentication」]: https://github.com/voidzero-dev/void/blob/v1.4.0/docs/guide/auth.md
 [Void docs「Sending Email」]: https://github.com/voidzero-dev/void/blob/v1.4.0/docs/guide/email/sending.md
@@ -201,9 +214,8 @@ voidzero-dev/void#663 を閉じた [Void の commit 2248088][] は、`router.vis
 [Void docs「Edge Prerendering」]: https://github.com/voidzero-dev/void/blob/v1.11.0/docs/guide/edge/prerendering.md
 [Void docs「Not Found & Errors」]: https://github.com/voidzero-dev/void/blob/v1.11.0/docs/guide/pages-routing/errors.md#http-exceptions
 [Void docs「Environment variables」]: https://github.com/voidzero-dev/void/blob/v1.11.0/docs/guide/env-vars.md
-[Void docs「Pages Routing」の v1.5.0]: https://github.com/voidzero-dev/void/blob/v1.5.0/docs/guide/pages-routing/overview.md
-[Void docs「Pages Routing」]: https://github.com/voidzero-dev/void/blob/v1.4.0/docs/guide/pages-routing/overview.md
-[Void の commit 2248088]: https://github.com/voidzero-dev/void/commit/2248088ea9dc5e8fb70431772443b5349748d806
+[Void docs「Pages API」]: https://github.com/voidzero-dev/void/blob/v1.12.2/docs/reference/api/pages.md
+[Void docs「React navigation completion」]: https://github.com/voidzero-dev/void/blob/v1.12.2/docs/reference/api/pages.md#react-navigation-completion
 [Void docs「Actions & Forms」]: https://github.com/voidzero-dev/void/blob/v1.4.0/docs/guide/pages-routing/actions-and-forms.md
 [Better Auth docs「Email & Password」]: https://www.better-auth.com/docs/authentication/email-password
 [Better Auth docs「Admin」]: https://www.better-auth.com/docs/plugins/admin

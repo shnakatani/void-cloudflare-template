@@ -49,7 +49,7 @@ middleware の `c.redirect()` は、渡した location に要求の query を足
 
 - middleware は `shared` に `{ auth: { user } }` を入れる。`user` は `AuthUser` を詰め替えた `SharedUser` (`id`・`email`・`name`) か `null` で、型は `src/features/auth/shared.ts` が持つ
 - 画面は `useShared<AppShared>()` で読む。augmentation は worker の program にだけあるので、型引数で渡す (ADR-0047)
-- ログイン・登録・ログアウトは、画面から client の `auth` を呼ぶ。成功したら遷移を始める (`docs/guides/auth.md`「Better Auth の client から送る」)
+- ログイン・登録・ログアウトは、画面から client の `auth` を呼ぶ。成功したら遷移を待つ (`docs/guides/auth.md`「Better Auth の client から送る」)
 
 ### 検討した選択肢
 

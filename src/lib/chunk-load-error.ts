@@ -16,7 +16,12 @@ export function chunkLoadErrorDocumentLoad(
   current: URL,
 ): DocumentLoad | null {
   const destination = destinationOf(navigation);
-  if (!destination || !isSameOriginHttp(destination, current)) {
+  return destination ? documentLoadFor(destination, current) : null;
+}
+
+/** 行き先の文書の開き方を選ぶ。同じ origin の http(s) でない行き先は開かず `null` を返す */
+export function documentLoadFor(destination: URL, current: URL): DocumentLoad | null {
+  if (!isSameOriginHttp(destination, current)) {
     return null;
   }
   // 今の URL と hash を除いて同じで hash を持つ行き先への assign() は、fragment の移動になって文書を開かない (HTML の navigate)
