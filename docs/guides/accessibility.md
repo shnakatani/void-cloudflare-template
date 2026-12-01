@@ -274,8 +274,8 @@ export const head = defineHead(() => ({ title: pageTitle("<ページ名>") }));
 - サイトやページの中を移動するリンクのまとまりは `<nav>` で包む ([APG「Landmark Regions」][] の Navigation)。`role="navigation"` で代えると、`role` の属性より意味を持つタグを求める `jsx-a11y/prefer-tag-over-role` ([Oxlint docs「jsx-a11y/prefer-tag-over-role」][]) に止められる (2026-10-05 に oxlint 1.85.0 で観測)
 - 1 ページに `<nav>` が複数あるときは、それぞれに区別できる名前を与える。見出しがあれば `aria-labelledby` で指し、無ければ `aria-label` を渡す。名前に「ナビゲーション」を含めない。ロールと重ねて読まれる。同じリンクの組を 2 か所に置くときは同じ名前にする ([APG「Landmark Regions」][] の Step 3: Label areas と Navigation)
 - 現在のページを指す項目に `aria-current="page"` を付ける。1 つのまとまりの中で current にするのは 1 つだけにする ([WAI-ARIA 1.2][] の `aria-current`)
-- 現在地の印は `NavLink` (`src/components/parts/nav-link.tsx`) が付ける。`useRouter().path` と `href` の pathname を比べ、同じなら `aria-current="page"` を渡す。手で書くのは、`NavLink` を使わずに現在地を示すときだけにする
-- `NavLink` は query と hash を比べず、末尾の `/` も正規化しない。`/items` と `/items/` は別のページとして扱う。比べるのは pathname の完全一致なので、親と子の path へのリンクが並んでも、子のページで親が current にならない
+- 現在地の印は Void の `Link` が付ける。今のページを指す `Link` (`Link` を包む `ButtonLink` も) に `aria-current="page"` と `data-void-active` を付ける ([Void docs「Pages Routing」の Active links][])。手で書くのは、`Link` を使わずに現在地を示すときだけにする
+- 比べ方は Void docs「Pages Routing」の Active links の表のとおりで、末尾の `/` を区別し、hash は見ない。`href` に query があれば、今の URL がその query をすべて同じ値で含むときだけ current になる。既定では path の完全一致なので、親と子の path へのリンクが並んでも、子のページで親は current にならない (子でも印を残すなら `activeMatch="prefix"` で、このとき付くのは `data-void-active` だけ)。2026-12-01 に Void 1.12.2 の dev で、`/login` を指す `Link` と `ButtonLink` は SSR の HTML と hydration 後の DOM の両方で `aria-current="page"` を持ち、`/login?x=1` と `/login/` は持たなかった
 
 ### ダイアログの閉じる手段を残す
 
@@ -303,6 +303,7 @@ export const head = defineHead(() => ({ title: pageTitle("<ページ名>") }));
 [Vitest docs「Test Tags」]: https://github.com/vitest-dev/vitest/blob/v5.0.1/docs/guide/test-tags.md
 [Vitest docs「tags」]: https://github.com/vitest-dev/vitest/blob/v5.0.1/docs/config/tags.md
 [Vitest docs「strictTags」]: https://github.com/vitest-dev/vitest/blob/v5.0.1/docs/config/stricttags.md
+[Void docs「Pages Routing」の Active links]: https://github.com/voidzero-dev/void/blob/v1.12.2/docs/guide/pages-routing/overview.md#active-links
 [Void docs「Head Management」]: https://github.com/voidzero-dev/void/blob/v1.12.0/docs/guide/pages-routing/head.md
 [WAI-ARIA 1.2]: https://www.w3.org/TR/wai-aria-1.2/
 [Vitest docs「hideSkippedTests」]: https://github.com/vitest-dev/vitest/blob/v5.0.1/docs/config/hideskippedtests.md
