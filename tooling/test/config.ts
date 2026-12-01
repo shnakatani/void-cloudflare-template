@@ -6,7 +6,7 @@ import {
 
 import { companionGlobs } from "../../scripts/lib/companion-files";
 import { isStorybookRun } from "../../scripts/lib/storybook-env";
-import { VOID_TEST_GLOBS } from "../../scripts/lib/void-source-dirs";
+import { APP_TEST_ROOTS, VOID_SOURCE_GLOBS } from "../../scripts/lib/void-source-dirs";
 import { browserProject } from "./browser-project";
 import { storybookProject } from "./storybook-project";
 
@@ -69,7 +69,7 @@ export const testConfig = {
     {
       test: {
         name: "unit",
-        include: ["src/**/*.test.ts", ...VOID_TEST_GLOBS.map((glob) => `${glob}/*.test.ts`)],
+        include: APP_TEST_ROOTS.map((dir) => `${dir}/**/*.test.ts`),
       },
     },
     {
@@ -98,7 +98,7 @@ export const testConfig = {
   coverage: {
     provider: "v8",
     reporter: ["text", "html", "json-summary"],
-    include: ["src/**", ...VOID_TEST_GLOBS],
+    include: ["src/**", ...VOID_SOURCE_GLOBS],
     exclude: [
       // 付随ファイルは出荷されないので分母に入れない
       ...companionGlobs("**/"),
@@ -106,6 +106,8 @@ export const testConfig = {
       "**/__mocks__/**",
       "src/test/**",
       "**/*.d.ts",
+      // Void の CLI が生成する SQL と JSON。JavaScript として読めず、parse の失敗が出る
+      "db/migrations/**",
     ],
   },
 } satisfies TestUserConfig;

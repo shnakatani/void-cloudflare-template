@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { describe, expect, it } from "vite-plus/test";
 
-import bodyLimitMiddleware, { MAX_REQUEST_BODY_BYTES } from "./00.body-limit";
+import bodyLimitMiddleware, { MAX_REQUEST_BODY_BYTES } from "../../middleware/00.body-limit";
 
 function appEchoingBodySize() {
   const app = new Hono();

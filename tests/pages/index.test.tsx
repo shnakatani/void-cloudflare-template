@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/parts/page-header";
 import { APP_NAME } from "@/lib/app-name";
 import { createFakeRouter, VoidRouterProvider } from "@/test/app/void-router";
 
-import HomePage from "./index";
+import HomePage from "../../pages/index";
 
 const TYPOGRAPHY_PROPERTIES = ["fontSize", "fontWeight"] as const;
 
