@@ -10,15 +10,10 @@ import {
 import type { Note } from "./schema";
 
 /**
- * loader が画面へ渡す 1 件。`Note` から導き、日時だけを ISO の文字列に替える合成の型。Void 1.7.0 から loader の props の
- * `Date` は browser でも `Date` のまま届く (Void の docs「Loaders」)。`Date` のまま渡すなら、この型、`toNoteView` の
- * `toISOString()`、文字列から `Date` を作り直す `note-cells.tsx` の整形、ISO の文字列で比べる `notes-page-data.test.ts` を一緒に替える。
- * 所有者の id は画面に要らないので渡さない
+ * loader が画面へ渡す 1 件。所有者の id は画面に要らないので渡さない。日時は `Date` のまま渡す。loader の props の `Date` は
+ * browser でも `Date` のまま届く (Void の docs「Loaders」)
  */
-export type NoteView = Omit<Note, "userId" | "createdAt" | "updatedAt"> & {
-  readonly createdAt: string;
-  readonly updatedAt: string;
-};
+export type NoteView = Omit<Note, "userId">;
 
 export type NoteDialogState =
   | { readonly kind: "closed" }
@@ -43,8 +38,8 @@ export function toNoteView(note: Note): NoteView {
     title: note.title,
     body: note.body,
     dueDate: note.dueDate,
-    createdAt: note.createdAt.toISOString(),
-    updatedAt: note.updatedAt.toISOString(),
+    createdAt: note.createdAt,
+    updatedAt: note.updatedAt,
   };
 }
 

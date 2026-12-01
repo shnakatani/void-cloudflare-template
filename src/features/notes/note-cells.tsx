@@ -70,17 +70,17 @@ export function NoteDueDateCell({ row }: NoteCellContext) {
   return dueDate === null ? "—" : formatCalendarDateLabel(dueDate, "short");
 }
 
-// 日時は loader の props で ISO の文字列として届く (`notes-page-data.ts` の `NoteView`)。整形は必ずタイムゾーンを
+// 日時は loader の props で `Date` のまま届く (`notes-page-data.ts` の `NoteView`)。整形は必ずタイムゾーンを
 // 明示した formatDateTime を通す。ローカル TZ 依存の整形は SSR と hydration で文字列が食い違う (format-date-time.ts)
 
 /** 作成日時の cell */
 export function NoteCreatedAtCell({ row }: NoteCellContext) {
-  return formatDateTime(new Date(row.original.note.createdAt));
+  return formatDateTime(row.original.note.createdAt);
 }
 
 /** 更新日時の cell */
 export function NoteUpdatedAtCell({ row }: NoteCellContext) {
-  return formatDateTime(new Date(row.original.note.updatedAt));
+  return formatDateTime(row.original.note.updatedAt);
 }
 
 /**

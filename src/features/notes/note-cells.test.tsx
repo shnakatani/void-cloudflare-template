@@ -223,7 +223,7 @@ describe("NoteCreatedAtCell", () => {
 
     await expect
       .element(createdAtCell(screen, UPDATED_NOTE_VIEW))
-      .toHaveTextContent(formatDateTime(new Date(UPDATED_NOTE_VIEW.createdAt)));
+      .toHaveTextContent(formatDateTime(UPDATED_NOTE_VIEW.createdAt));
   });
 });
 
@@ -234,7 +234,7 @@ describe("NoteUpdatedAtCell", () => {
 
     await expect
       .element(updatedAtCell(screen, UPDATED_NOTE_VIEW))
-      .toHaveTextContent(formatDateTime(new Date(UPDATED_NOTE_VIEW.updatedAt)));
+      .toHaveTextContent(formatDateTime(UPDATED_NOTE_VIEW.updatedAt));
   });
 });
 
