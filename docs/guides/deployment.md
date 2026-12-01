@@ -149,10 +149,10 @@ Disable はファイルを消さずに trigger を止める操作で、ファイ
 
 このアプリでは、`dist/client/` の静的な asset (hash 付きの JavaScript、`public/` のファイル) への要求もすべて Worker を起こす。2026-11-03 時点 (Void 1.4.0) の `vp build` の記録では、`dist/ssr/wrangler.json` は `assets.run_worker_first` を `["/**"]` にしていた。
 
-- Void は、hash 付きの JavaScript を Worker を通さずに配る形を、global の middleware が無く、ヘッダ・redirect・rewrite の rule が無いアプリにだけ組む ([Void docs「Static Assets Caching」][] の Native Cloudflare deployments、Void 1.5.0 の `asset-worker-bypass.ts`)。このアプリは global の middleware (ADR-0053、`middleware/00.body-limit.ts`) とヘッダの rule (`docs/guides/security-headers.md`) を持つので、この形にならない。条件の一覧は v1.4.0 の docs にあり、1.5.0 の docs には無い。2026-11-03 時点の記録では、`asset-worker-bypass.ts` の判定は 1.4.0 と 1.5.0 で同じだった
+- Void は、hash 付きの JavaScript を Worker を通さずに配る形を、global の middleware が無く、ヘッダ・redirect・rewrite の rule が無いアプリにだけ組む ([Void docs「Static Assets Caching」][] の Native Cloudflare deployments。2026-12-02 に読んだ Void 1.12.2 の `dist/headers-*.mjs` の `resolveAssetWorkerBypass` も同じ条件だった)。このアプリは global の middleware (ADR-0053、`middleware/00.body-limit.ts`) とヘッダの rule (`docs/guides/security-headers.md`) を持つので、この形にならない
 - Worker を起こさない asset の要求は無料で数に上限が無い。`run_worker_first` に当たる要求は Worker の要求として数えて課金され、Workers Free の要求の上限を超えると asset の要求も 429 になる ([Cloudflare docs「Static Assets Billing and Limitations」][])
 - 2026-11-03 に Void 1.4.0 の `vp preview` で確かめると、Worker が例外を投げたときは asset の要求も失敗し、`BETTER_AUTH_SECRET` の無い状態の `/robots.txt` が auth の middleware の例外で 500 になった
-- 外す形にはしない。外すには global の middleware とヘッダの rule をやめることになり、ページの保護 (ADR-0053) とセキュリティヘッダ (ADR-0051) を失う
+- 外す形にはしない。外すには global の middleware とヘッダの rule をやめることになり、全ページの user と body の上限、ページの保護 (ADR-0053) とセキュリティヘッダ (ADR-0051) を失う
 - asset も Worker を通るので、`routing.alwaysUseHttps` の redirect は asset の要求にも掛かる。[Void docs「Redirects」][] の HTTP to HTTPS が zone の Always Use HTTPS を勧めるのは、Worker を通さずに配る asset のためで、このアプリでは要らない
 
 ### 名前つきの環境を使わない理由
