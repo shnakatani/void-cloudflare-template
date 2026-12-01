@@ -160,7 +160,7 @@ lint は custom `<Button>` の中身を見ない。テストが画面を見る�
 - メニュー全体を包む単一の `DropdownMenuGroup` に、トリガーの名前を繰り返す `DropdownMenuLabel` を置かない。menu はトリガーを名前に持つので区別が増えない (`docs/guides/accessibility.md`「メニューの項目をグループに分ける」)
 - メニューのグループの見出し (`DropdownMenuLabel`) はグループごとに要否を決め、全グループには求めない。「迷ったら与える側に倒す」はグループの見出しには及ばない。見出しの無いグループも区切りで分かれる (`docs/guides/accessibility.md`「メニューの項目をグループに分ける」)
 - ナビゲーションは `<nav>` で包み、複数あるならそれぞれに区別できる名前を与える。同じリンクの組なら同じ名前にする (`docs/guides/accessibility.md`「ナビゲーションを組む」)
-- 1 つのまとまり (`<nav>` など) の中では、現在地の項目 1 つだけに `aria-current="page"` を付ける。現在地の印は Void の `Link` (と `ButtonLink`) が付ける。query だけが違うリンクを並べると query を持たないリンクにも付くので、そのときは `Link` に `aria-current` を渡して上書きする。比べ方は `docs/guides/accessibility.md`「ナビゲーションを組む」
+- 1 つのまとまり (`<nav>` など) の中では、現在地の項目 1 つだけに `aria-current="page"` を付ける。現在地の印は Void の `Link` (と `ButtonLink`) が付ける。印が 2 つ以上に付くとき (query だけが違うリンクを並べたとき) は、`aria-current` と `data-void-active` を今の URL に応じて渡して 1 つにする (`docs/guides/accessibility.md`「ナビゲーションを組む」)
 
 ### accessible name の落とし穴
 
