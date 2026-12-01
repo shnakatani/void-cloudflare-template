@@ -1,8 +1,9 @@
+import { action } from "@void/react";
 import { format } from "date-fns/format";
 import { ja } from "date-fns/locale/ja";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { submitAction, VoidActionError } from "void/pages-client";
+import { VoidActionError } from "void/pages-client";
 
 import { formatCalendarDateLabel } from "@/lib/format-calendar-date-label";
 import { MUTATION_ERROR_FALLBACK_MESSAGE } from "@/lib/mutation-error";
@@ -38,9 +39,9 @@ import { renderNotesPage } from "./notes-page.test-helpers";
 import { noteEditUrl } from "./notes-url";
 import { NOTE_BODY_MAX_LENGTH, NOTE_FIELD_LABELS, NOTE_TITLE_MAX_LENGTH } from "./schema";
 
-vi.mock(import("void/pages-client"), async (importOriginal) => ({
+vi.mock(import("@void/react"), async (importOriginal) => ({
   ...(await importOriginal()),
-  submitAction: vi.fn(),
+  action: vi.fn(),
 }));
 // 読み込み中を出すまでの待ちを縮める (`src/lib/__mocks__/pending-display.ts`)
 vi.mock(import("@/lib/pending-display"));
@@ -48,15 +49,14 @@ vi.mock(import("@/lib/pending-display"));
 const CREATE_ACTION_URL = "/notes?create";
 
 beforeEach(() => {
-  vi.mocked(submitAction).mockResolvedValue({ ok: true, pageData: undefined });
+  vi.mocked(action).mockResolvedValue({ ok: true, pageData: undefined });
   // 失敗の経路は toastMutationError が raw error を warn に残す
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 
-// action の URL はページの query を運ぶ。Void は検証の失敗をこの URL のページで描き直すので、
-// 運ばないとダイアログが閉じて q も落ちる。保存のあとも一覧の上にいるので、一覧の scroll を保つ
-function savedWith(url: string, data: Record<string, unknown>): [unknown, string, unknown] {
-  return [expect.anything(), url, expect.objectContaining({ data, preserveScroll: true })];
+// 保存は一覧へ redirect するので、一覧の scroll を保つ
+function savedWith(url: string, data: Record<string, unknown>): [string, unknown] {
+  return [url, expect.objectContaining({ data, preserveScroll: true })];
 }
 
 function createLink(screen: Awaited<ReturnType<typeof renderNotesPage>>["screen"]) {
@@ -86,7 +86,7 @@ describe("追加のダイアログ", () => {
     await saveButton(screen).click();
 
     await expectText(screen, `${NOTE_FIELD_LABELS.title}を入力してください`);
-    expect(submitAction).not.toHaveBeenCalled();
+    expect(action).not.toHaveBeenCalled();
   });
 
   it("上限超過のタイトルで保存すると文字数上限のメッセージが出て action を呼ばない", async () => {
@@ -99,7 +99,7 @@ describe("追加のダイアログ", () => {
       screen,
       `${NOTE_FIELD_LABELS.title}は ${NOTE_TITLE_MAX_LENGTH} 文字以内で入力してください`,
     );
-    expect(submitAction).not.toHaveBeenCalled();
+    expect(action).not.toHaveBeenCalled();
   });
 
   it("初回 submit 前はタイトルを空にしてもエラーが出ない (dynamic validation)", async () => {
@@ -115,7 +115,7 @@ describe("追加のダイアログ", () => {
     );
   });
 
-  it("入力して保存すると、前後空白を除いた値を、ページの query を載せた create の action へ送る", async () => {
+  it("入力して保存すると、前後空白を除いた値を、create の action へ送る", async () => {
     const { screen } = await renderNotesPage({ q: "x", dialog: { kind: "create" } });
     await titleTextbox(screen).fill("  買い物リスト  ");
     await bodyTextbox(screen).fill("牛乳とパン");
@@ -123,9 +123,9 @@ describe("追加のダイアログ", () => {
     await saveButton(screen).click();
 
     await expect
-      .poll(() => vi.mocked(submitAction))
+      .poll(() => vi.mocked(action))
       .toHaveBeenCalledExactlyOnceWith(
-        ...savedWith("/notes?create&new=&q=x", {
+        ...savedWith("/notes?create", {
           title: "買い物リスト",
           body: "牛乳とパン",
           dueDate: null,
@@ -168,14 +168,14 @@ describe("追加のダイアログ", () => {
     await userEvent.keyboard("牛乳{Enter}パン");
 
     await expect.element(bodyTextbox(screen)).toHaveValue("牛乳\nパン");
-    expect(submitAction).not.toHaveBeenCalled();
+    expect(action).not.toHaveBeenCalled();
 
     await saveButton(screen).click();
 
     await expect
-      .poll(() => vi.mocked(submitAction))
+      .poll(() => vi.mocked(action))
       .toHaveBeenCalledExactlyOnceWith(
-        ...savedWith("/notes?create&new=", {
+        ...savedWith("/notes?create", {
           title: "買い物リスト",
           body: "牛乳\nパン",
           dueDate: null,
@@ -212,9 +212,9 @@ describe("追加のダイアログ", () => {
     await saveButton(screen).click();
 
     await expect
-      .poll(() => vi.mocked(submitAction))
+      .poll(() => vi.mocked(action))
       .toHaveBeenCalledExactlyOnceWith(
-        ...savedWith("/notes?create&new=", {
+        ...savedWith("/notes?create", {
           title: "買い物リスト",
           body: "",
           dueDate: expectedDueDate,
@@ -250,7 +250,7 @@ describe("追加のダイアログ", () => {
   });
 
   it("保存に失敗すると固定文言を toast に出し、server の raw message は表示しない", async () => {
-    vi.mocked(submitAction).mockRejectedValue(
+    vi.mocked(action).mockRejectedValue(
       new VoidActionError({
         status: 500,
         statusText: "",
@@ -273,7 +273,7 @@ describe("追加のダイアログ", () => {
 
   it("action の 422 の結果を欄に写し、props が変わらない間はダイアログを開いたままにする", async () => {
     // action を差し替えているので、Void が 422 と一緒に commit する一覧の props はここに届かない
-    vi.mocked(submitAction).mockResolvedValue({
+    vi.mocked(action).mockResolvedValue({
       ok: false,
       error: new VoidActionError({
         status: 422,
@@ -292,7 +292,7 @@ describe("追加のダイアログ", () => {
   });
 
   it("保存の開始と完了を announcer が通知し、完了には保存した見出しを対象名に載せる", async () => {
-    const create = deferMock(submitAction);
+    const create = deferMock(action);
     const { screen } = await renderNotesPage({ dialog: { kind: "create" } });
     await titleTextbox(screen).fill("買い物リスト");
 
@@ -316,7 +316,7 @@ describe("追加のダイアログ", () => {
 
   it("保存の応答前はキャンセルできず Escape でも閉じない", async () => {
     // 完了点「サーバー応答」: 応答の前に閉じると、保存に失敗したときに入力が残らない (ADR-0017)
-    const create = deferMock(submitAction);
+    const create = deferMock(action);
     const { screen, router, rerender } = await renderNotesPage({ dialog: { kind: "create" } });
     await titleTextbox(screen).fill("買い物リスト");
 
@@ -488,7 +488,7 @@ describe("編集のダイアログ", () => {
       );
   });
 
-  it("見出しを変えて保存すると、id と入力の全項目を、ページの query を載せた update の action へ送る", async () => {
+  it("見出しを変えて保存すると、id と入力の全項目を、update の action へ送る", async () => {
     const { screen } = await renderNotesPage({
       q: "x",
       dialog: { kind: "edit", note: NOTE_VIEW },
@@ -498,9 +498,9 @@ describe("編集のダイアログ", () => {
     await saveButton(screen).click();
 
     await expect
-      .poll(() => vi.mocked(submitAction))
+      .poll(() => vi.mocked(action))
       .toHaveBeenCalledExactlyOnceWith(
-        ...savedWith(`/notes?update&edit=${String(NOTE_VIEW.id)}&q=x`, {
+        ...savedWith("/notes?update", {
           id: NOTE_VIEW.id,
           title: "変えた見出し",
           body: NOTE_VIEW.body,
@@ -510,7 +510,7 @@ describe("編集のダイアログ", () => {
   });
 
   it("更新の開始と完了を announcer が通知し、完了には更新後の見出しを対象名に載せる", async () => {
-    const update = deferMock(submitAction);
+    const update = deferMock(action);
     const { screen } = await renderNotesPage({ dialog: { kind: "edit", note: NOTE_VIEW } });
     await titleTextbox(screen).fill("変えた見出し");
 
@@ -524,7 +524,7 @@ describe("編集のダイアログ", () => {
   });
 
   it("送信中は Escape で閉じない", async () => {
-    deferMock(submitAction);
+    deferMock(action);
     const { screen, router } = await renderNotesPage({
       dialog: { kind: "edit", note: NOTE_VIEW },
     });

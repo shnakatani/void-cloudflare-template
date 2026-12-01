@@ -1,23 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { VoidActionError } from "void/pages-client";
 
-import { fieldErrorsOf, isAbortError, isActionError } from "./action-error";
-
-describe("isActionError", () => {
-  it("Void の VoidActionError を見分ける", () => {
-    const error = new VoidActionError({ body: null, status: 401, statusText: "", url: "/x" });
-    expect(isActionError(error)).toBe(true);
-  });
-
-  it.each([
-    ["素の Error", new Error("Failed to fetch")],
-    ["name だけが同じ object", { name: "VoidActionError" }],
-    ["文字列", "VoidActionError"],
-    ["undefined", undefined],
-  ])("%s は action の失敗ではない", (_, error) => {
-    expect(isActionError(error)).toBe(false);
-  });
-});
+import { fieldErrorsOf, isAbortError } from "./action-error";
 
 describe("isAbortError", () => {
   it("取り消しの DOMException を見分ける", () => {

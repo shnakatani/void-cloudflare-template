@@ -12,15 +12,13 @@ import {
   NOTE_NOT_FOUND_DIALOG_TITLE,
 } from "./notes-page-constants";
 import type { NoteView, OpenNoteDialogState } from "./notes-page-data";
-import { noteCreateQuery, noteEditQuery, type NoteDialogQuery } from "./notes-url";
+import type { NoteDialogQuery } from "./notes-url";
 import type { NoteInput } from "./schema";
 
 /** フォームの初期値 (追加は常に空) */
 const EMPTY_NOTE_INPUT = { title: "", body: "", dueDate: null } satisfies NoteInput;
 
 type NoteFormDialogProps = {
-  /** 表示中の一覧の q。保存の action の URL に載せ、action はこの q の一覧へ redirect する */
-  q: string;
   /** 保存の Action の間 true (ページの useOptimistic) */
   saving: boolean;
   /** 保存の Action の同期区間で呼ぶ。ページが閉じる操作を止める楽観値を立てる */
@@ -85,7 +83,7 @@ export function pendingNoteDialog(query: NoteDialogQuery): PendingQueryDialog | 
   }
 }
 
-function NoteCreateDialogContent({ q, saving, onSaveStart }: NoteFormDialogProps) {
+function NoteCreateDialogContent({ saving, onSaveStart }: NoteFormDialogProps) {
   const form = useNoteForm({
     defaultValues: EMPTY_NOTE_INPUT,
     onSubmit: async (input) => {
@@ -98,11 +96,8 @@ function NoteCreateDialogContent({ q, saving, onSaveStart }: NoteFormDialogProps
       }
     },
   });
-  // 保存のあとは同じ一覧へ戻り、422 のときはダイアログを開いたまま描き直すので、どちらも一覧の scroll を保つ
-  const { run, submit } = usePageActionForm(form, "/notes?create", {
-    pageQuery: noteCreateQuery(q),
-    preserveScroll: true,
-  });
+  // 保存は一覧へ redirect するので、一覧の scroll を保つ
+  const { run, submit } = usePageActionForm(form, "/notes?create", { preserveScroll: true });
   return (
     <NoteFormContent
       heading={NOTE_CREATE_DIALOG_TITLE}
@@ -119,7 +114,6 @@ function NoteCreateDialogContent({ q, saving, onSaveStart }: NoteFormDialogProps
 
 function NoteEditDialogContent({
   note,
-  q,
   saving,
   onSaveStart,
 }: { note: NoteView } & NoteFormDialogProps) {
@@ -134,10 +128,7 @@ function NoteEditDialogContent({
     },
   });
   // 追加と同じく一覧の scroll を保つ。閉じたあと focus を戻す行のリンクが画面の外へ出ない
-  const { run, submit } = usePageActionForm(form, "/notes?update", {
-    pageQuery: noteEditQuery(note.id, q),
-    preserveScroll: true,
-  });
+  const { run, submit } = usePageActionForm(form, "/notes?update", { preserveScroll: true });
   return (
     <NoteFormContent
       heading={NOTE_EDIT_DIALOG_TITLE}

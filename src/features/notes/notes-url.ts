@@ -43,37 +43,16 @@ function listQuery(q: string): RouteQuery {
   return { [QUERY_KEY]: q === "" ? undefined : q };
 }
 
-/** `routeUrl` が組んだ URL の query (`?` を除く)。action の URL に載せる値を、ページの URL と同じ組み方にする */
-function searchOf(url: string): string {
-  const start = url.indexOf("?");
-  return start === -1 ? "" : url.slice(start + 1);
-}
-
 export function notesListUrl(q: string): string {
   return routeUrl(NOTES_PATH, { query: listQuery(q) });
-}
-
-/** 一覧の query (`?` を除く)。一覧から送る削除の action の URL にも載せる */
-export function notesListQuery(q: string): string {
-  return searchOf(notesListUrl(q));
 }
 
 export function noteCreateUrl(q: string): string {
   return routeUrl(NOTES_PATH, { query: { [CREATE_KEY]: "", ...listQuery(q) } });
 }
 
-/** 追加のダイアログを開いた一覧の query (`?` を除く)。保存の action の URL にも載せる */
-export function noteCreateQuery(q: string): string {
-  return searchOf(noteCreateUrl(q));
-}
-
 export function noteEditUrl(id: Note["id"], q: string): string {
   return routeUrl(NOTES_PATH, { query: { [EDIT_KEY]: id, ...listQuery(q) } });
-}
-
-/** 編集のダイアログを開いた一覧の query (`?` を除く)。保存の action の URL にも載せる */
-export function noteEditQuery(id: Note["id"], q: string): string {
-  return searchOf(noteEditUrl(id, q));
 }
 
 /** 同じ名前が重複した query は最初の値を採る。loader の `c.req.query()` (Hono) と同じ読み方で、`Object.fromEntries(searchParams)` は最後の値になる */

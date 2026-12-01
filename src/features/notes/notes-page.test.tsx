@@ -1,8 +1,7 @@
-import { useRouter } from "@void/react";
+import { action, useRouter } from "@void/react";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
-import { submitAction } from "void/pages-client";
 
 import {
   confirmDeleteButton,
@@ -35,9 +34,9 @@ import { renderNotesPage } from "./notes-page.test-helpers";
 import { noteEditUrl } from "./notes-url";
 import { NOTE_ENTITY_LABEL } from "./schema";
 
-vi.mock(import("void/pages-client"), async (importOriginal) => ({
+vi.mock(import("@void/react"), async (importOriginal) => ({
   ...(await importOriginal()),
-  submitAction: vi.fn(),
+  action: vi.fn(),
 }));
 
 // 読み込みの navigation を渡して、読み込み中のダイアログが開く前の一覧を見る。待ちを広げ、遅い runner でも
@@ -48,7 +47,7 @@ vi.mock(import("@/lib/pending-display"), async (importOriginal) => ({
 }));
 
 beforeEach(() => {
-  vi.mocked(submitAction).mockResolvedValue({ ok: true, pageData: undefined });
+  vi.mocked(action).mockResolvedValue({ ok: true, pageData: undefined });
 });
 
 describe("NotesPage の一覧", () => {
@@ -268,12 +267,9 @@ const openDeleteConfirm = vi.defineHelper(async (screen: Screen, note: NoteView)
   await parkMouse();
 });
 
-/**
- * 削除の action の呼び出し。一覧の q は action の URL に載せ、body は id だけ。削除のあとも同じ一覧に残るので、
- * 一覧の scroll を保つ
- */
-function deletedWith(url: string, id: number): [unknown, string, unknown] {
-  return [expect.anything(), url, expect.objectContaining({ data: { id }, preserveScroll: true })];
+/** 削除の action の呼び出し。body は id だけ。削除は一覧へ redirect するので、一覧の scroll を保つ */
+function deletedWith(url: string, id: number): [string, unknown] {
+  return [url, expect.objectContaining({ data: { id }, preserveScroll: true })];
 }
 
 describe("NotesPage の削除", () => {
@@ -284,24 +280,12 @@ describe("NotesPage の削除", () => {
     await confirmDeleteButton(screen).click();
 
     await expect
-      .poll(() => vi.mocked(submitAction).mock.calls)
+      .poll(() => vi.mocked(action).mock.calls)
       .toEqual([deletedWith("/notes?delete", NOTE_VIEW.id)]);
     await rerender({ notes: [] });
     await expectText(screen, `${NOTE_ENTITY_LABEL}が登録されていません`);
     // ほかに行が無いので、ページが渡す要素 (追加のリンク) へ移る
     await expect.element(screen.getByRole("link", { name: /を追加/ })).toHaveFocus();
-  });
-
-  it("削除のあとの一覧は、一覧の q を action の URL に載せて保つ", async () => {
-    const { screen } = await renderNotesPage({ q: "x", notes: [NOTE_VIEW] });
-    await openDeleteConfirm(screen, NOTE_VIEW);
-
-    await confirmDeleteButton(screen).click();
-
-    // 載せないと、server の検証の失敗でページが q の無い URL で描き直される (usePageAction の pageQuery)
-    await expect
-      .poll(() => vi.mocked(submitAction).mock.calls)
-      .toEqual([deletedWith("/notes?delete&q=x", NOTE_VIEW.id)]);
   });
 
   it("削除をキャンセルすると action を呼ばず行が残り、開いた行の削除ボタンへフォーカスが戻る", async () => {
@@ -311,7 +295,7 @@ describe("NotesPage の削除", () => {
     await screen.getByRole("button", { name: "キャンセル" }).click();
 
     await expectDeleteConfirmClosed(screen);
-    expect(submitAction).not.toHaveBeenCalled();
+    expect(action).not.toHaveBeenCalled();
     await expect.element(noteRow(screen, NOTE_VIEW)).toBeInTheDocument();
     await expect.element(rowDeleteButton(screen, NOTE_VIEW)).toHaveFocus();
   });
@@ -319,7 +303,7 @@ describe("NotesPage の削除", () => {
   it("削除に失敗すると固定文言を toast に出し、行の busy が解ける", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     // 即 reject だと busy の窓が観測できない
-    const remove = deferMock(submitAction);
+    const remove = deferMock(action);
     const { screen } = await renderNotesPage({ notes: [NOTE_VIEW] });
     await openDeleteConfirm(screen, NOTE_VIEW);
 
@@ -338,14 +322,14 @@ describe("NotesPage の削除", () => {
   });
 
   it("削除を確定するとダイアログは決着を待たずに閉じ、Action の終わりまで行が busy のまま、新しい props で消える", async () => {
-    const remove = deferMock(submitAction);
+    const remove = deferMock(action);
     const { screen, rerender } = await renderNotesPage({ notes: [NOTE_VIEW, OTHER_NOTE_VIEW] });
     await openDeleteConfirm(screen, NOTE_VIEW);
 
     await confirmDeleteButton(screen).click();
 
     await expectDeleteConfirmClosed(screen);
-    expect(submitAction).toHaveBeenCalledOnce();
+    expect(action).toHaveBeenCalledOnce();
     await expect.element(noteRow(screen, NOTE_VIEW)).toHaveStyle("opacity: 0.6");
 
     remove.resolve({ ok: true, pageData: undefined });
@@ -357,7 +341,7 @@ describe("NotesPage の削除", () => {
   });
 
   it("削除中は対象の行が busy になる", { tags: ["axe"] }, async (context) => {
-    const remove = deferMock(submitAction);
+    const remove = deferMock(action);
     const { screen } = await renderNotesPage({ notes: [NOTE_VIEW, OTHER_NOTE_VIEW] });
     await openDeleteConfirm(screen, NOTE_VIEW);
 
@@ -381,7 +365,7 @@ describe("NotesPage の削除", () => {
 
   // 続けて確定すると、後の送信が前の送信を取り消し、前の要求がサーバーへ届く前なら前の削除は黙って起きない (ADR-0017)
   it("削除が進んでいる間は、focus を移した次の行の削除も止め、終わると確定できる", async () => {
-    const first = deferMock(submitAction);
+    const first = deferMock(action);
     const { screen, rerender } = await renderNotesPage({ notes: [NOTE_VIEW, OTHER_NOTE_VIEW] });
     await openDeleteConfirm(screen, NOTE_VIEW);
     await confirmDeleteButton(screen).click();
@@ -395,7 +379,7 @@ describe("NotesPage の削除", () => {
     await expectAbsent(
       screen.getByText(deleteConfirmDescription(OTHER_NOTE_VIEW.title), { exact: false }),
     );
-    expect(submitAction).toHaveBeenCalledOnce();
+    expect(action).toHaveBeenCalledOnce();
 
     first.resolve({ ok: true, pageData: undefined });
     await rerender({ notes: [OTHER_NOTE_VIEW] });
@@ -404,7 +388,7 @@ describe("NotesPage の削除", () => {
     await confirmDeleteButton(screen).click();
 
     await expect
-      .poll(() => vi.mocked(submitAction).mock.calls)
+      .poll(() => vi.mocked(action).mock.calls)
       .toEqual([
         deletedWith("/notes?delete", NOTE_VIEW.id),
         deletedWith("/notes?delete", OTHER_NOTE_VIEW.id),
@@ -432,7 +416,7 @@ describe("NotesPage の削除", () => {
 
   it("削除の開始と完了を announcer が通知し、完了には対象名を載せる", async () => {
     // 行の半透明も行の消失も読み上げに出ないので、両端を polite の region で伝える (ADR-0026)
-    const remove = deferMock(submitAction);
+    const remove = deferMock(action);
     const { screen } = await renderNotesPage({ notes: [NOTE_VIEW] });
     await openDeleteConfirm(screen, NOTE_VIEW);
 
@@ -450,7 +434,7 @@ describe("NotesPage の削除", () => {
     // このテストだけ Base UI の animation を戻す (docs/guides/testing/user-interactions.md「animation を戻すテストを書く」)
     enableAnimations();
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const remove = deferMock(submitAction);
+    const remove = deferMock(action);
     const { screen } = await renderNotesPage({ notes: [NOTE_VIEW] });
     await openDeleteConfirm(screen, NOTE_VIEW);
 
@@ -461,7 +445,7 @@ describe("NotesPage の削除", () => {
     await expect.element(confirmDeleteButton(screen)).toHaveFocus();
     await userEvent.keyboard("{Enter}");
 
-    expect(submitAction).toHaveBeenCalledOnce();
+    expect(action).toHaveBeenCalledOnce();
     // 2 発目が payload 無しで確定へ届いた場合は DeleteConfirmDialog が warn を出す
     expect(warn).not.toHaveBeenCalledWith(
       expect.stringContaining("[DeleteConfirmDialog]"),
