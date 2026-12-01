@@ -9,7 +9,7 @@
 | tsconfig は実行環境ごとに app・worker・node の 3 つに分け、ルートの tsconfig.json から project references でつなぐ                                         | ADR-0047 |
 | Void のページの context に依存する部品は、export された router・navigation・shared の context を通して story とブラウザテストで描く                        | ADR-0048 |
 | 認証は Void が管理する email とパスワードに限り、ページの保護は global の middleware で行う                                                                | ADR-0053 |
-| ページの path は定数と URL を組む関数に 1 か所で持ち、Link・visit・redirect にはそれを渡す                                                                 | ADR-0059 |
+| ページの path を route の型で検査させ、定数と URL を組む関数に 1 か所で持って Link・visit・redirect に渡す                                                 | ADR-0059 |
 | 別の origin からの書き込みは Void の判定に任せ、routes/ の書き込みの handler は user を読んでから書く                                                      | ADR-0060 |
 | 認可は、行の所有を query の関数の `userId` の条件で、それ以外の条件を loader・action と routes/ の handler の先頭で判定し、global の middleware に載せない | ADR-0065 |
 
@@ -26,7 +26,7 @@
 - 守るページは prerender しない。`.md` のページと loader の無い island のページは自動で prerender されるので、守る path の下に置かない (ADR-0053、[Void docs「Edge Prerendering」][])
 - ログイン済みなら開く意味の無い path (ログインと登録の画面) は `GUEST_ONLY_PATHS` に足す。ログイン済みの要求は `/` へ送られる
 - middleware が送るのは画面を開く要求 (`GET`・`HEAD`) だけで、`OPTIONS` (CORS の preflight を含む) は通し、それ以外の method の未ログインの要求は 401 で止める (ADR-0053、「action の要求を redirect しない理由」)。守るページの loader と action も `requireAuth(c)` で user を読む
-- redirect の行き先は `new URL(<path>, c.req.url).href` の絶対 URL で渡す (「redirect を絶対 URL で書く理由」)
+- redirect の行き先は `new URL(<path>, c.req.url)` の絶対 URL で渡す (「redirect を絶対 URL で書く理由」)
 
 ### `routes/` に書き込みの handler を足す
 
