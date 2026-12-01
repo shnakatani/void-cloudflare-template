@@ -160,7 +160,7 @@ lint は custom `<Button>` の中身を見ない。テストが画面を見る�
 - メニュー全体を包む単一の `DropdownMenuGroup` に、トリガーの名前を繰り返す `DropdownMenuLabel` を置かない。menu はトリガーを名前に持つので区別が増えない (`docs/guides/accessibility.md`「メニューの項目をグループに分ける」)
 - メニューのグループの見出し (`DropdownMenuLabel`) はグループごとに要否を決め、全グループには求めない。「迷ったら与える側に倒す」はグループの見出しには及ばない。見出しの無いグループも区切りで分かれる (`docs/guides/accessibility.md`「メニューの項目をグループに分ける」)
 - ナビゲーションは `<nav>` で包み、複数あるならそれぞれに区別できる名前を与える。同じリンクの組なら同じ名前にする (`docs/guides/accessibility.md`「ナビゲーションを組む」)
-- 1 つのまとまり (`<nav>` など) の中では、現在地の項目 1 つだけに `aria-current="page"` を付ける。現在地の印は Void の `Link` (と `ButtonLink`) が付ける。query だけが違うリンクを並べて `aria-current` が 2 つ以上に付くときは、外すリンクに今の URL に応じて `aria-current` と `data-void-active` の両方を `undefined` で渡す。`false` では `data-void-active` の属性が残る (`docs/guides/accessibility.md`「ナビゲーションを組む」)
+- 1 つのまとまり (`<nav>` など) の中では、現在地の項目 1 つだけに `aria-current="page"` を付ける。現在地の印は Void の `Link` (と `ButtonLink`) が付ける。query だけが違うリンクを並べて `aria-current` が 2 つ以上に付くときは、外すリンクにだけ、今の URL に応じて `aria-current` と `data-void-active` の両方を `undefined` で渡す。渡し方と `false` を使わない理由は `docs/guides/accessibility.md`「ナビゲーションを組む」
 
 ### accessible name の落とし穴
 
