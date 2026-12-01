@@ -1,7 +1,7 @@
 # ADR-0048: Void のページの context に依存する部品は、export された router・navigation・shared の context を通して story とブラウザテストで描く
 
 - Status: Accepted
-- Date: 2026-11-02
+- Date: 2026-12-02
 
 ## Context
 
@@ -9,13 +9,14 @@
 
 2026-11-01 に Void 1.4.0 の `node_modules/void/docs/` と `node_modules/@void/react/dist/index.d.mts` を読んだ結果は、次のとおりだった。
 
-| 観点                                                              | 結果                                                                                                                                               |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 公式のテストの手順                                                | React の部品をテストする節は docs に無い。`void/package.json` の exports で testing の名前を持つ entry は `void/email/testing` だけ                |
-| `RouterContext`・`NavigationContext`・`SharedContext` の export   | `@void/react` の index が export する (型は `Context<VoidRouter \| null>`、`Context<NavigationState>`、`Context<Record<string, unknown> \| null>`) |
-| docs の import の一覧 (`reference/api.md`「User-Facing Imports」) | 3 つの context を載せない。docs に書かれた公開 API ではない                                                                                        |
-| `VoidRouter`・`NavigationState`・`VisitOptions` の型              | `void/pages-client` から import できる                                                                                                             |
-| `Link` の click                                                   | 同一 origin で修飾キーなしなら `event.preventDefault()` して `router.visit(href, options)` を呼ぶ (`@void/react` の `Link`)                        |
+| 観点                                                              | 結果                                                                                                                                                                                                               |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 公式のテストの手順                                                | React の部品をテストする節は docs に無い。`void/package.json` の exports で testing の名前を持つ entry は `void/email/testing` だけ                                                                                |
+| `RouterContext`・`NavigationContext`・`SharedContext` の export   | `@void/react` の index が export する (型は `Context<VoidRouter \| null>`、`Context<NavigationState>`、`Context<Record<string, unknown> \| null>`)                                                                 |
+| docs の import の一覧 (`reference/api.md`「User-Facing Imports」) | 3 つの context を載せない。docs に書かれた公開 API ではない                                                                                                                                                        |
+| `VoidRouter`・`NavigationState`・`VisitOptions` の型              | `void/pages-client` から import できる                                                                                                                                                                             |
+| `Link` の click                                                   | 同一 origin で修飾キーなしなら `event.preventDefault()` して `router.visit(href, options)` を呼ぶ (`@void/react` の `Link`)                                                                                        |
+| `action()` の router (2026-12-02、`@void/react` 1.12.2)           | `useRouter()` ではなく、`setActionRouter` で登録した router で送る。Void の runtime は起動時にページの router を登録する (`dist/runtime/pages-client.mjs`)。`setActionRouter` は index が export し、docs には無い |
 
 ## Decision
 
@@ -23,6 +24,7 @@
 
 - `createFakeRouter(initialPath)` は `VoidRouter` を満たし、`visit` を `visits` に記録し、`refresh` の options を `refreshes` に記録する。`navigate(path)` が URL を書き換え、遷移が commit された状態を作る
 - `VoidRouterProvider` は 2 つの context を与え、`navigate` のたびに `useRouter()` の購読者を新しい値で描き直す。`navigation` を渡すと `useNavigation()` がその状態を返す
+- `VoidRouterProvider` は描いた router の値を `setActionRouter` にも登録し、`action()` が偽の router の `visit` を通るようにする
 - `VoidRouterProvider` に `shared` を渡すと `useShared()` がその値を返す。渡さないと `SharedContext` を与えない。2026-11-02 時点 (Void 1.4.0) の記録では、そのとき `useShared()` は Void のページの外と同じく throw していた
 
 | 案                                                       | 評価                                                                        | 採否     |

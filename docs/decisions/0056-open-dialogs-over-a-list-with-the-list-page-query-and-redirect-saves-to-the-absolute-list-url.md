@@ -76,7 +76,7 @@
 
 - props のダイアログが閉じた後も、直前に開いていたダイアログの中身を、Base UI が閉じ終わりを `onOpenChangeComplete(false)` で知らせるまで描く。中身を外すと、Popup は閉じるアニメーションを流さずに commit の時点で消えた (2026-11-02、dev で Escape の直後を frame ごとに採り、Popup は `data-closed` が付かないまま 3 frame 目に無くなった)
 - 閉じる操作の遷移は `viewTransition: false` で始める。クロスフェード (ADR-0058) にすると、Overlay が root の旧画面の snapshot に残り、Base UI の閉じ方 (100ms) より長い 250ms かけて薄れる
-- 保存の redirect は送信なので、クロスフェードに入る (ADR-0058)。Overlay は、戻る・進むで閉じるときと同じく旧画面の snapshot で薄れるとみている (推論。測っていない)。2026-12-02 に dev で、保存を `viewTransition: false` の送信と見比べたが、違いは分からなかった
+- 保存の redirect は送信なので、クロスフェードに入る (ADR-0058)。Overlay は、戻る・進むで閉じるときと同じく旧画面の snapshot で薄れるとみている (推論。測っていない)。保存は 2026-12-02 に Void 1.12.2 の dev で、等速のまま `viewTransition: false` の送信と見比べ、違いは分からなかった。上の箇条の閉じる操作の記録と同じ見方では確かめていない。送信は Void の `action()` で送り、`viewTransition` を渡す口が無い (ADR-0016)。閉じる操作は渡せるので、`viewTransition: false` を渡し続ける
 - 閉じた props の間に別のダイアログが開いたら、閉じかけの中身を描くのをやめ、開いたダイアログに替える
 - 別のダイアログに替わるとき、前の Popup は、開いたまま替わるなら閉じるアニメーションを流さずに消え、閉じかけの間に替わるなら流れ始めた閉じるアニメーションが途中で切れて消えた。替わる側の Popup は Base UI の開くアニメーションで出た。1 つの Root は `open` を 1 つしか持たず、前の Popup を閉じながら次を開けない。中身は `key` で作り直すので、Overlay も替わる側のものが開くアニメーションで出た。ぼかしは途切れなかった。前の Overlay は旧画面の snapshot に残り、root のクロスフェードで薄れた (2026-11-02、dev、Void 1.4.0、@base-ui/react 1.9.0、animation を 10 分の 1 の速さにして frame ごとに Popup と Overlay の opacity を記録し、screenshot で確かめた)
 - 2026-11-02 時点 (`@base-ui/react` 1.9.0) の記録では、開いた元へ focus が戻るのは、Popup が外れる commit で、閉じるアニメーションの後だった。それまで focus は閉じかけの Popup に残った。Base UI が trigger から開くダイアログと同じ時点だった。`FloatingFocusManager` の後始末は `disabled` (`!mounted`) の変化で走り、`open` を見ていなかった (`DialogPopup.mjs`、`FloatingFocusManager.mjs`)。2026-11-02 の dev では、Escape のあと `data-closed` が 38ms、Popup が外れたのが 143ms、開いた元のリンクの `focusin` が 144ms だった
@@ -128,8 +128,7 @@
 - path の遷移でダイアログを開くページを足すと、外側に `aria-hidden` が付く前に、遷移の読み上げの部品が見出しへ focus を移す (Context の実測、ADR-0049)
 - 再評価条件
   - path の URL (`<一覧>/<id>/edit`) が要件になったら、(ii) を比べ直す
-  - 保存のあとの履歴を置き換えるなら、`usePageAction` に `replace` を足して、保存のあとの履歴の積み方を決め直す
-  - Void の `action()` が `preserveScroll` を受けるようになったら、`usePageAction` を `action()` に戻せるかを確かめる
+  - Void の `action()` が `replace` を受けるようになったら、保存のあとの履歴を置き換えるかを決め直す
   - Void が遷移の読み込み中を出すまでの待ちを設定できるようになったら、読み込み中の待ちを `QueryDialog` から外せるかを確かめる
 
 ## 出典

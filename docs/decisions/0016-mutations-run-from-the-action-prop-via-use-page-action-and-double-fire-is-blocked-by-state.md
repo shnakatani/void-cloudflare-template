@@ -75,7 +75,7 @@ Error Boundary は画面ごと差し替わる。`action()` の throw を Action 
 `dialog.tsx` の `ActionDialogContent` は `DialogContent` の中を `display: contents` の `ActionForm` で包む。form の置き場所の比較は `docs/guides/forms-and-inputs.md`「フォームを `DialogContent` の中に置く理由」にある。
 React の `<form action>` + `useFormStatus` と、Void の `Form` / `useForm` は使わない。submit の経路を TanStack Form の `handleSubmit` (FormData を経由しない) にし、form の値と検証を TanStack Form に持たせる (Void の `useForm` は値とエラーを自分の state に持ち、`Form` は native の form action で送る。`actions-and-forms.md`「`useForm` API」)。決着前の二重 submit は部品側の dedupe で塞ぐ。`ActionForm` の context は `useFormStatus` と同じ形で pending を子孫へ渡す。
 
-Void の `Form` と `useForm` で、一覧の上のダイアログからの保存を 2026-11-03 に dev (Void 1.5.0) で組んで観測した結果は次のとおりで、このテンプレートの form の要件 (失敗の toast と入力の保持、scroll、client の検証、通知の数) を満たせない。
+Void の `Form` と `useForm` で、一覧の上のダイアログからの保存を 2026-11-03 に dev (Void 1.5.0) で組んで観測した結果は次のとおりで、このテンプレートの form の要件 (失敗の toast と入力の保持、client の検証、通知の数) を満たせない。scroll の行だけは、2026-12-02 に Void 1.12.2 の型を読んだ結果である。
 
 | 要件                                    | `Form` + `useForm`                                                                                                                                                                                            | `useForm` + 素の `<form action={form.post}>` |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
@@ -124,9 +124,9 @@ mutation は `src/hooks/use-page-action.ts` の `usePageAction` を通し、TanS
 
 | 案                                                             | 評価                                                                                                                                                                                                                                                             | 採否     |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| Void が今のページの query を足すのに任せる                     | Void docs の Query parameters after submission の形。2026-12-02 に dev で、検証の失敗でダイアログが開いたまま欄にエラーが出た。Void が足した query は redirect に付かないので、閉じるはずのダイアログの key が行き先に残らない                                   | **採用** |
+| Void が今のページの query を足すのに任せる                     | Void docs の Query parameters after submission の形。2026-12-02 に Void 1.12.2 の dev で、検証の失敗でダイアログが開いたまま欄にエラーが出た。Void が足した query は redirect に付かないので、閉じるはずのダイアログの key が行き先に残らない                    | **採用** |
 | hook の option でページの query を受け、action の URL に載せる | Void docs の Named Actions の形 (`POST /users/42?update&tab=profile`)。載せた query は action の URL に書いた query として相対の redirect に混ざり、閉じるはずのダイアログの key が残る。呼び出し側ごとに query を組み直し、渡し忘れは lint でも型でも止まらない | 却下     |
-| 条件を body で送り、action が redirect の URL を組む           | 成功の redirect では条件が残る。検証の失敗の描き直しは action の URL のページなので、query が落ちてダイアログが閉じ、エラーも出ない (2026-11-02 に dev で確認)                                                                                                   | 却下     |
+| 条件を body で送り、action が redirect の URL を組む           | Void がページの query を足す (採用の行) ので、条件を body でも運ぶと同じ値を 2 か所で送ることになる。2026-11-02 に Void 1.4.0 の dev では、検証の失敗の描き直しで query が落ち、ダイアログが閉じてエラーも出なかった                                             | 却下     |
 | action が自分で検証し、`c.json({ errors }, 422)` を返す        | 2026-11-02 時点 (Void 1.4.0) の記録では、GET でない ok でない応答は commit されず throw されていた (ソースで確認)。`withValidator` を外すので、生成される body の型が `Record<string, unknown>` になり、client の型の検査が消える                                | 却下     |
 
 ### 検討した選択肢
@@ -136,7 +136,7 @@ mutation は `src/hooks/use-page-action.ts` の `usePageAction` を通し、TanS
 | app 層に `src/components/action/` を置き `action` prop で包む                                                                        | React Conf 2025 デモと同じ構造。registry を触らず (ADR-0020)、基盤にも依存しない。dedupe と pending の実装が 1 箇所に集まる                                                                                   | **採用** |
 | Void の `Form` と `useForm` で送る                                                                                                   | 401・403・500 が境界に届いて入力が消え、client の検証が無く、alert が欄のエラーと重なる (「Action 層」の表、2026-11-03 の観測)。ログインと登録は載らない                                                      | 却下     |
 | 呼び出し側で `action()` を直に呼ぶ                                                                                                   | `ok: false` を読み忘れると無通知の失敗になる。422 をフィールドへ写す処理が箇所ごとに散る                                                                                                                      | 却下     |
-| `usePageAction` の中で `action()` を呼ぶ                                                                                             | 公開の口だけで送れ、ページの query と scroll は `action()` が扱う。送信はクロスフェードになるが、2026-12-02 に dev で `viewTransition: false` の送信と見比べて違いが分からなかった (ADR-0058)                 | **採用** |
+| `usePageAction` の中で `action()` を呼ぶ                                                                                             | 公開の口だけで送れ、ページの query と scroll は `action()` が扱う。送信はクロスフェードになるが、2026-12-02 に Void 1.12.2 の dev で `viewTransition: false` の送信と見比べて違いが分からなかった (ADR-0058)  | **採用** |
 | `usePageAction` の中で `action()` の中身 (`submitAction`) を写し、`viewTransition: false` を足す                                     | 送信のクロスフェードを止められる。User-Facing Imports に無い `void/pages-client` の `submitAction` に依り、Void を上げるたびに写しを読み比べることになる                                                      | 却下     |
 | `usePageAction` から `router.visit` に `method`・`data`・`preserveScroll`・`viewTransition: false`・`resolveOn: "data"` を渡して送る | 公開の口だけで送れる。Void はページの query を足さず (voidzero-dev/void#769 は GET でない `router.visit()` を変えない)、422 を `ok: false` にする変換と失敗の分類 (`submitAction`) も無いので、写すことになる | 却下     |
 | `run` が `action()` の throw を捕まえず、Action の reject として境界へ届ける                                                         | Action の持ち主が unmount した後の失敗が何も出ずに消え、取り消しでも全画面のエラーが出る (「制約: Action の reject は、`useTransition` を呼んだ部品から境界へ投げられる」)                                    | 却下     |
@@ -148,8 +148,8 @@ mutation は `src/hooks/use-page-action.ts` の `usePageAction` を通し、TanS
 ## Consequences
 
 - `usePageAction` を通さずに `action()` を呼ぶと、`ok: false` が通知の無い失敗になり、throw は境界に届くか消える。lint で検出できないため、レビューで見る
-- アプリのコードは `void/pages-client` から型だけを import する (ADR-0048 の偽の router、`NavigationState` を読む部品、`src/lib/start-visit.ts`、`src/lib/visit-in-action.ts`)
-- redirect の先のページの chunk が読めない送信は、`action()` が `TypeError` で reject し、`run` は通信の失敗と見分けられずに toast に出す。server は書き込みを終えているので、`vite:preloadError` を受けた部品が action を持つページの path の文書を query なしで開き、toast は文書が替わるまでしか出ない。開くのは `useNavigation()` が `"submitting"` を描く送信 (form からの送信) だけで、`ActionButton` から `run` を先に呼ぶ送信では toast が残る (ADR-0049「chunk の読み込みの失敗」、ADR-0017「前提となる仕様」)
+- テストを除くアプリのコードは、`void/pages-client` から型だけを import する (ADR-0048 の偽の router、`NavigationState` を読む部品、`src/lib/start-visit.ts`、`src/lib/visit-in-action.ts`)
+- redirect の先のページの chunk が読めない送信は、`action()` が `TypeError` で reject し (2026-11-03 時点 (Void 1.5.0) の `submitAction` の記録、ADR-0049)、`run` は通信の失敗と見分けられずに toast に出す。server は書き込みを終えているので、`vite:preloadError` を受けた部品が action を持つページの path の文書を query なしで開き、toast は文書が替わるまでしか出ない。開くのは `useNavigation()` が `"submitting"` を描く送信 (form からの送信) だけで、`ActionButton` から `run` を先に呼ぶ送信では toast が残る (ADR-0049「chunk の読み込みの失敗」、ADR-0017「前提となる仕様」)
 - 401・403・500 も toast で伝わり、画面は差し替わらない。Error Boundary (ADR-0050) が `usePageAction` の送信から受けるのは `onSuccess` の throw だけになる。認証切れの 401 も画面を差し替えずに toast で伝え、入力を残す。ログインへ送ると入力が消える (ADR-0053)。画面ごと差し替えたい失敗を扱うときは、`run` の失敗の分岐に足す
 - Void がページの query を足すのは、今のページと同じ path の action へ送るときだけである。別のページの action へ送る画面を足すときは、検証の失敗の描き直しで query が落ちないかを dev で確かめる
 - 取り消された送信がサーバーで走るかは、取り消した時点で要求がサーバーに届いていたかで分かれる。分かれ方と、後の送信が前を取り消すときの見え方は ADR-0017 が持つ
@@ -161,7 +161,7 @@ mutation は `src/hooks/use-page-action.ts` の `usePageAction` を通し、TanS
 
 ## 出典
 
-この ADR が `node_modules/void/docs/` のパスで挙げた Void の docs は、書いた時点に同梱されていた v1.4.0 か v1.5.0 を読んだ (行に版を書いたものはその版。版の無い行は、その行を書いた commit の `package.json` の `void` の版を読んだ。commit は `git blame -w -M` で引く (同じファイルの中で動いた行も、書いた commit まで辿る))。固定した版は `https://github.com/voidzero-dev/void/tree/v<版>/docs` の下の同じパスにある。同梱の `node_modules/void/docs/` は今入っている Void の版のもので、読んだ版と同じ内容とは限らない。
+この ADR が `node_modules/void/docs/` のパスで挙げた Void の docs は、書いた時点に同梱されていた v1.4.0・v1.5.0・v1.12.2 のどれかを読んだ (行に版を書いたものはその版。版の無い行は、その行を書いた commit の `package.json` の `void` の版を読んだ。commit は `git blame -w -M` で引く (同じファイルの中で動いた行も、書いた commit まで辿る))。固定した版は `https://github.com/voidzero-dev/void/tree/v<版>/docs` の下の同じパスにある。同梱の `node_modules/void/docs/` は今入っている Void の版のもので、読んだ版と同じ内容とは限らない。
 
 - Void docs「Actions & Forms」: `node_modules/void/docs/guide/pages-routing/actions-and-forms.md`
 - voidzero-dev/void#769 fix(pages): keep the page query when an action re-renders the page: https://github.com/voidzero-dev/void/pull/769
