@@ -89,6 +89,13 @@ Void docs「React navigation completion」は、Action の中で `router.refresh
 | ページの title のまま                                              | 遷移の読み上げはページ名だけを読み、失敗は focus の移った見出しでしか伝わらない。タブの title にも失敗が出ない                                         | 却下     |
 | 静的な 500 と同じ「エラーが発生しました — <アプリ名>」に置き換える | どのページで失敗したかが title から消える                                                                                                              | 却下     |
 
+### 検討した案: 当たらない URL と loader の失敗の受け手
+
+| 候補                                                                           | 評価                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | 採否     |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 静的な `public/404.html` と `public/500.html`                                  | title にページの見出しとアプリ名を書ける (WCAG Understanding 2.4.2)。layout も React も通らないので、header は出ず、client の遷移の先では文書を読み直す                                                                                                                                                                                                                                                                                                                                                                                                                 | **採用** |
+| `pages/_not-found.tsx` と `pages/_error.tsx` (Void docs「Not Found & Errors」) | root の layout の中に描かれ、client の遷移の先でも文書を読み直さない。ただし、部品から title を決める口が無い。2026-12-02 に Void 1.12.2 の dev で `_not-found` を一時的に置くと、当たらない URL の文書の要求は status 404 で、`<title>` は `void.config.ts` の `head.title` (アプリ名だけ) だった。`Link` で移っても title はアプリ名のままで、遷移の読み上げもアプリ名を読んだ。部品の中に React の `<title>` を書いても変わらなかった。`.server` の companion の `head()` で title を決める上流の PR (voidzero-dev/void#965) は 2026-12-02 時点で merge されていない | 却下     |
+
 ### 検討した案: 静的な 500 の再試行
 
 | 候補                                              | 評価                                                                                                                                                                                                                                                                                                                                                                                            | 採否     |
@@ -172,6 +179,7 @@ Void docs「React navigation completion」は、Action の中で `router.refresh
 - Void docs「Loaders & Props」の Handling Deferred State: `node_modules/void/docs/guide/pages-routing/loaders.md`
 - Void docs「Actions & Forms」: `node_modules/void/docs/guide/pages-routing/actions-and-forms.md`
 - Void docs「Pages Adapters」の React navigation completion (v1.12.2): `node_modules/void/docs/reference/api/pages.md`
+- Void docs「Not Found & Errors」(v1.12.2): `node_modules/void/docs/guide/pages-routing/errors.md`
 - react.dev「useTransition」の React doesn't treat my state update after `await` as a Transition: https://react.dev/reference/react/useTransition#react-doesnt-treat-my-state-update-after-await-as-a-transition
 - react.dev「useTransition」の `startTransition` の Caveats: https://react.dev/reference/react/useTransition#starttransition-caveats
 - Void 1.12.2 の `packages/react/src/runtime/pages-client.ts` (`startViewTransition`): https://github.com/voidzero-dev/void/blob/v1.12.2/packages/react/src/runtime/pages-client.ts
