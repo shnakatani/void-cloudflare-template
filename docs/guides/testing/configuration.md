@@ -9,6 +9,7 @@
 | a11y の自動検査は story を `error` でテーマごとに走らせ、`incomplete` はどちらの層でも合否に入れない | ADR-0028 |
 | story とブラウザテストはアプリと同じく StrictMode の下で描く                                         | ADR-0039 |
 | メモ化は React Compiler に委ね、予防的なメモ化を強制しない                                           | ADR-0014 |
+| tsconfig は実行環境ごとに app・worker・node の 3 つに分ける                                          | ADR-0047 |
 
 ## how-to
 
@@ -32,8 +33,8 @@
 - `src/` のコードのテストは、コードの隣に置く。Void の規約のディレクトリ (`pages/`・`routes/`・`middleware/` など) のコードのテストとテストの helper は、`tests/` の下に規約のディレクトリの階層を写して置く (`tests/pages/layout.test.tsx`、`tests/middleware/body-limit.test.ts`)。規約のディレクトリの中には置かない。Void がページや route として読む ([Void docs「Testing」][]: "Put tests in `tests/` or beside the code they test in `src/`. Keep them out of convention directories such as `routes/` and `pages/`, where Void would treat them as app routes.")
 - `tests/` の下のテストは、写したディレクトリのコードと同じ tsconfig で型検査する。`tests/pages/` は `tsconfig.app.json`、ほかは `tsconfig.worker.json` が `include` に持つ (ADR-0047)
 - アプリのコードが使わない資源のモジュール (`void/kv`・`void/storage`・`void/ai` など) を、`src/` のテストのファイルで import しない。binding の推論は [Void docs「Resource Inference」][] の Scanned Directories を走査し、`src/` は入るが `tests/` は入らない。2026-12-02 に Void 1.12.2 で実測すると、`void/kv` だけを import するテストを `src/lib/` に置くと、`vp build` の `dist/ssr/wrangler.json` の `kv_namespaces` に `KV` が入った。同じテストを `tests/pages/` に置くと入らなかった
-- `src/` のテストでだけ資源のモジュールを使うなら、`void.config.ts` の `inference.bindings` でその binding を `false` にする ([Void docs「Config」][] の `inference.bindings`)。`void/kv` を import するテストを置いたまま `inference: { bindings: { kv: false } }` を足すと、`kv_namespaces` は空になった (2026-11-03、Void 1.4.0)
-- D1 を読む query のテストは、query の関数と同じ `src/features/<domain>/` に `*.test.ts` で置き、unit project で走らせる。D1 は `src/test/app/d1.ts` の `createTestD1()` が Miniflare で作る。`db/` にも `tests/db/` にも置かない (手順は `docs/guides/database.md`「テストで D1 を使う」)
+- `src/` のテストでだけ資源のモジュールを使うなら、`void.config.ts` の `inference.bindings` でその binding を `false` にする ([Void docs「Config」][] の `inference.bindings`)。上の `src/lib/` のテストを置いたまま `inference: { bindings: { kv: false } }` を足すと、`kv_namespaces` に `KV` は入らなかった (2026-12-02、Void 1.12.2)
+- D1 を読む query のテストは、query の関数と同じ `src/features/<domain>/` に `*.test.ts` で置き、unit project で走らせる。D1 は `src/test/app/d1.ts` の `createTestD1()` が Miniflare で作る (手順は `docs/guides/database.md`「テストで D1 を使う」)
 - 種別を足すときは、置き場所と project を対で作る (「project を足す」)
 
 ### テストの API を import する
