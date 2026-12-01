@@ -6,7 +6,7 @@ import {
 
 import { companionGlobs } from "../../scripts/lib/companion-files";
 import { isStorybookRun } from "../../scripts/lib/storybook-env";
-import { APP_TEST_ROOTS, VOID_SOURCE_GLOBS } from "../../scripts/lib/void-source-dirs";
+import { APP_TEST_ROOTS, VOID_SOURCE_DIRS } from "../../scripts/lib/void-source-dirs";
 import { browserProject } from "./browser-project";
 import { storybookProject } from "./storybook-project";
 
@@ -98,7 +98,9 @@ export const testConfig = {
   coverage: {
     provider: "v8",
     reporter: ["text", "html", "json-summary"],
-    include: ["src/**", ...VOID_SOURCE_GLOBS],
+    // 拡張子を pattern に書く (Vitest docs「coverage」の coverage.include: "It is recommended to pass file extensions in the pattern.")。
+    // 書かないと db/migrations/ の SQL と JSON も読み、parse の失敗が出る
+    include: ["src/**/*.{ts,tsx}", ...VOID_SOURCE_DIRS.map((dir) => `${dir}/**/*.{ts,tsx}`)],
     exclude: [
       // 付随ファイルは出荷されないので分母に入れない
       ...companionGlobs("**/"),
@@ -106,8 +108,8 @@ export const testConfig = {
       "**/__mocks__/**",
       "src/test/**",
       "**/*.d.ts",
-      // Void の CLI が生成する SQL と JSON。JavaScript として読めず、parse の失敗が出る
-      "db/migrations/**",
+      // dev の D1 に見本の行を入れる seed。付随ファイルと同じく出荷されない
+      "db/seed.ts",
     ],
   },
 } satisfies TestUserConfig;

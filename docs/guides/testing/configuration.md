@@ -2,14 +2,15 @@
 
 テストの種別ごとの置き場所と走らせ方、テストの API の import 元、実行環境の制約でテストを止める手順、Vitest の設定の置き場所と、project の足し方・テストでだけ plugin を変える手順・React Compiler を通さない project の範囲・ブラウザと story の project に事前バンドルする依存を足す手順・部品を StrictMode の下で描く設定・テストの並列数、その形にした理由を持つ。`vite.config.ts` へ切り出したファイルを組み込む形と、重い依存を遅らせて読み込む手順は `docs/guides/vite-configuration.md` が持つ。検査スクリプトの project の足し方は `docs/guides/testing/check-scripts.md` が持つ。
 
-| 決定                                                                                                 | ADR      |
-| ---------------------------------------------------------------------------------------------------- | -------- |
-| 開発環境のツールチェーンは mise と Vite+ に寄せる                                                    | ADR-0004 |
-| Vitest の設定は vite.config.ts の test に置き、project は inline に並べて root の設定を継承させる    | ADR-0037 |
-| a11y の自動検査は story を `error` でテーマごとに走らせ、`incomplete` はどちらの層でも合否に入れない | ADR-0028 |
-| story とブラウザテストはアプリと同じく StrictMode の下で描く                                         | ADR-0039 |
-| メモ化は React Compiler に委ね、予防的なメモ化を強制しない                                           | ADR-0014 |
-| tsconfig は実行環境ごとに app・worker・node の 3 つに分ける                                          | ADR-0047 |
+| 決定                                                                                                               | ADR      |
+| ------------------------------------------------------------------------------------------------------------------ | -------- |
+| 開発環境のツールチェーンは mise と Vite+ に寄せる                                                                  | ADR-0004 |
+| Vitest の設定は vite.config.ts の test に置き、project は inline に並べて root の設定を継承させる                  | ADR-0037 |
+| a11y の自動検査は story を `error` でテーマごとに走らせ、`incomplete` はどちらの層でも合否に入れない               | ADR-0028 |
+| story とブラウザテストはアプリと同じく StrictMode の下で描く                                                       | ADR-0039 |
+| メモ化は React Compiler に委ね、予防的なメモ化を強制しない                                                         | ADR-0014 |
+| tsconfig は実行環境ごとに app・worker・node の 3 つに分け、ルートの tsconfig.json から project references でつなぐ | ADR-0047 |
+| Void の規約のディレクトリは `sourceDir` を設定せずプロジェクトのルートに置き、アプリのコードは `src/` に置く       | ADR-0064 |
 
 ## how-to
 
@@ -30,7 +31,10 @@
 | 成果物の検査           | ビルド結果に現れる挙動の欠落 | `scripts/checks/runtime/`                           | `vp build` の後に `vp run verify:<name>` (`docs/guides/testing/check-scripts.md`「検査スクリプトを足す」)    |
 
 - `<アプリ>` のテストは、接尾辞で project が決まる。DOM が要るテストは `*.test.tsx` にして browser project で、DOM が要らないテストは `*.test.ts` にして unit project (Node) で走らせる。テストの helper のテストも同じに分ける。集める範囲は、`tooling/test/config.ts` の `unit` の `include` と、`scripts/lib/companion-files.ts` の `BROWSER_TEST_GLOBS` が持つ
-- `src/` のコードのテストは、コードの隣に置く。Void の規約のディレクトリ (`pages/`・`routes/`・`middleware/` など) のコードのテストとテストの helper は、`tests/` の下に規約のディレクトリの階層を写して置く (`tests/pages/layout.test.tsx`、`tests/middleware/body-limit.test.ts`)。規約のディレクトリの中には置かない。Void がページや route として読む ([Void docs「Testing」][]: "Put tests in `tests/` or beside the code they test in `src/`. Keep them out of convention directories such as `routes/` and `pages/`, where Void would treat them as app routes.")
+- `src/` のコードのテストは、コードの隣に置く。Void の規約のディレクトリ (`pages/`・`routes/`・`middleware/` など) のコードのテストとテストの helper は、`tests/` の下に規約のディレクトリの階層を写して置く (`tests/pages/layout.test.tsx`、`tests/middleware/body-limit.test.ts`)。規約のディレクトリの中には置かない。Void がページや route として読む ([Void docs「Testing」][]: "Put tests in `tests/` or beside the code they test in `src/`. Keep them out of convention directories such as `routes/` and `pages/`, where Void would treat them as app routes.")。置き場所を選んだ理由は ADR-0064
+- 規約のディレクトリの中に置いたテストは、ファイル名を `_` で始めても、どの project の `include` (アプリのテストは `src/` と `tests/` だけを集める) にも入らず走らない。`pages/x.test.tsx` は Void がページとして読む
+- `tests/` の下には規約のディレクトリの写しだけを作る。ルートの規約のファイル (`env.ts`・`auth.ts` など) のテストは、テストできる部分を `src/` に切り出してそこで試す。tsconfig の `include` は `tests/` の下の写したディレクトリだけを持ち、`tests/env.test.ts` のようにどの tsconfig にも入らないファイルを `vp check` は知らせない (`docs/guides/placement.md`「tsconfig にファイルを割り当てる」)
+- `tests/` に置くテストの helper も `<名前>.test-helpers.ts(x)` と名付ける。アプリのコードからの import を lint (`no-restricted-imports`) はファイル名の `.test-helpers` で止め、`tests/` というパスでは止めない (`docs/guides/placement.md`「部品専用のテスト helper を置く」)
 - `tests/` の下のテストは、写したディレクトリのコードと同じ tsconfig で型検査する。`tests/pages/` は `tsconfig.app.json`、ほかは `tsconfig.worker.json` が `include` に持つ (ADR-0047)
 - アプリのコードが使わない資源のモジュール (`void/kv`・`void/storage`・`void/ai` など) を、`src/` のテストのファイルで import しない。binding の推論は [Void docs「Resource Inference」][] の Scanned Directories を走査し、`src/` は入るが `tests/` は入らない。2026-12-02 に Void 1.12.2 で実測すると、`void/kv` だけを import するテストを `src/lib/` に置くと、`vp build` の `dist/ssr/wrangler.json` の `kv_namespaces` に `KV` が入った。同じテストを `tests/pages/` に置くと入らなかった
 - `src/` のテストでだけ資源のモジュールを使うなら、`void.config.ts` の `inference.bindings` でその binding を `false` にする ([Void docs「Config」][] の `inference.bindings`)。上の `src/lib/` のテストを置いたまま `inference: { bindings: { kv: false } }` を足すと、`kv_namespaces` に `KV` は入らなかった (2026-12-02、Void 1.12.2)
@@ -288,12 +292,12 @@ story の project の `optimizeDeps` は、次の点で `browser` と違う。�
 
 ## 出典
 
-本文の出典の名前がリンクになっている。名前と URL の対応は、この節のソースにあるリンクの定義が持つ。Vite+ は 1.0.0、Vitest は 5.0.1、Void は 1.5.0 (「Testing」と「Resource Inference」は 1.12.2) に固定した版を指す。並列数の出典 (`maxWorkers` の docs、`pool.ts`、`resolveProjects.ts`) は Vitest 5.0.5 に、`sequence.groupOrder` の docs は 5.1.0 に固定した。Oxlint docs の「vitest/no-disabled-tests」と「vitest/warn-todo」は、2026-10-06 に原文と照らした。sanity-io/react-rx と starbeamjs/starbeam の設定は、2026-10-05 に読んだ commit に固定した。
+本文の出典の名前がリンクになっている。名前と URL の対応は、この節のソースにあるリンクの定義が持つ。Vite+ は 1.0.0、Vitest は 5.0.1、Void は 1.12.2 に固定した版を指す。並列数の出典 (`maxWorkers` の docs、`pool.ts`、`resolveProjects.ts`) は Vitest 5.0.5 に、`sequence.groupOrder` の docs は 5.1.0 に固定した。Oxlint docs の「vitest/no-disabled-tests」と「vitest/warn-todo」は、2026-10-06 に原文と照らした。sanity-io/react-rx と starbeamjs/starbeam の設定は、2026-10-05 に読んだ commit に固定した。
 
 [Vite+ docs「Test」]: https://github.com/voidzero-dev/vite-plus/blob/v1.0.0/docs/guide/test.md
 [Void docs「Testing」]: https://github.com/voidzero-dev/void/blob/v1.12.2/docs/guide/testing.md
 [Void docs「Resource Inference」]: https://github.com/voidzero-dev/void/blob/v1.12.2/docs/reference/resource-inference.md
-[Void docs「Config」]: https://github.com/voidzero-dev/void/blob/v1.5.0/docs/reference/config.md
+[Void docs「Config」]: https://github.com/voidzero-dev/void/blob/v1.12.2/docs/reference/config.md#inferencebindings
 [Vite+ docs「Migrate」]: https://github.com/voidzero-dev/vite-plus/blob/v1.0.0/docs/guide/migrate.md
 [Vitest docs「Configuring Vitest」]: https://github.com/vitest-dev/vitest/blob/v5.0.1/docs/config/index.md
 [Vitest docs「Test」]: https://github.com/vitest-dev/vitest/blob/v5.0.1/docs/api/test.md

@@ -9,6 +9,7 @@ paths:
   - "db/**/*.tsx"
   - "email/**/*.tsx"
   - "durable-objects/**/*.tsx"
+  - "tests/**/*.tsx"
   - "src/**/*.css"
   - "pages/**/*.css"
   - "routes/**/*.css"

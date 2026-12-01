@@ -9,6 +9,7 @@ paths:
   - "db/**"
   - "email/**"
   - "durable-objects/**"
+  - "tests/**"
   - "env.ts"
 ---
 

@@ -9,6 +9,7 @@ paths:
   - "db/**/*.tsx"
   - "email/**/*.tsx"
   - "durable-objects/**/*.tsx"
+  - "tests/**/*.tsx"
 ---
 
 # Base UI コンポーネント利用ルール
