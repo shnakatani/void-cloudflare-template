@@ -23,10 +23,18 @@ export const APP_ERROR_MESSAGE = "ページを表示できませんでした。�
  *
  * 出た時点で focus が無ければ見出しへ移す。遷移を伴わない失敗 (操作による再描画の throw) では、
  * 失敗で消えた要素に乗っていた focus が body に落ちて、キーボードの利用者の位置が失われる。
- * 再試行は `ActionButton` の Action で走らせ、決着するまで押せない。`onRetry` は reject しない関数を渡す。
- * この部品は境界の fallback なので、Action の reject を受ける境界が上に無い
+ * 再試行は `ActionButton` の Action で走らせ、決着するまで押せない。`onRetry` の reject は Action に渡さず、console に残す。
+ * この部品は境界の fallback なので、Action の reject を受ける境界が上に無く、渡すと React の root ごと外れる
  */
 export function AppError({ error, onRetry }: { error: unknown; onRetry: () => Promise<void> }) {
+  async function retry() {
+    try {
+      await onRetry();
+    } catch (retryError) {
+      console.error("[AppError] 再試行が失敗した", { error: retryError });
+    }
+  }
+
   useEffect(() => {
     focusPageHeading(true);
   }, []);
@@ -44,7 +52,7 @@ export function AppError({ error, onRetry }: { error: unknown; onRetry: () => Pr
 
   return (
     <FullScreenNotice title="エラーが発生しました" description={APP_ERROR_MESSAGE}>
-      <ActionButton className="w-full" action={onRetry}>
+      <ActionButton className="w-full" action={retry}>
         再試行
       </ActionButton>
     </FullScreenNotice>
@@ -55,10 +63,12 @@ export function AppError({ error, onRetry }: { error: unknown; onRetry: () => Pr
  * 再試行は loader を読み直してから境界を戻す。先に戻すと、失敗したときの props のまま描き直して同じ失敗を繰り返し、
  * 読み直した props が届いても境界は戻らない。
  *
- * Action の中で待つので、`resolveOn: "data"` を渡す。既定の commit まで待つと、Action と commit が互いを待って止まる
- * (Void docs「React navigation completion」)。`await` の後の境界の戻しは `startTransition` で包み直し、読み直した props の
- * commit と一緒に描かせる (react.dev「useTransition」の Troubleshooting)。見出しへの focus は commit の後に要るので、
- * `AppErrorBoundary` の effect が移す (ADR-0050)
+ * Action の中で待つので、`resolveOn: "data"` を渡す。既定の commit まで待つと、Action と commit が互いを待って止まる (ADR-0050)。
+ * `await` の後の境界の戻しは `startTransition` で包み直す (react.dev「useTransition」の Troubleshooting)。React は進行中の
+ * Transition をまとめて commit するので、戻しは読み直した props と一緒に描かれる (同じページの Caveats)。
+ * `viewTransition: false` もこの順序を支える。クロスフェードにすると、Void は props の入れ替えを View Transition の callback に
+ * 回し、Action の後に描くので、境界が古い props で描き直す (ADR-0050 の Consequences)。
+ * 見出しへの focus は commit の後に要るので、`AppErrorBoundary` の effect が移す
  */
 function AppErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
   const router = useRouter();

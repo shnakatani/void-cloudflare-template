@@ -55,22 +55,6 @@ describe("AppError", () => {
     await expectAbsent(screen.getByText("削除対象のノートが見つかりません", { exact: false }));
   });
 
-  it("再試行で router.refresh を呼ぶ", async () => {
-    const router = createFakeRouter("/");
-    const screen = await render(
-      <VoidRouterProvider router={router}>
-        <AppError
-          error={new Error("x")}
-          onRetry={async () => {
-            await router.refresh();
-          }}
-        />
-      </VoidRouterProvider>,
-    );
-    await screen.getByRole("button", { name: "再試行" }).click();
-    expect(router.refreshes).toHaveLength(1);
-  });
-
   it("出している間は title の前に「エラー: 」を付け、外れたら戻す", async () => {
     const previous = document.title;
     onTestFinished(() => {
@@ -130,6 +114,20 @@ describe("AppError", () => {
     pending.resolve(undefined);
     await expect.element(button).toBeEnabled();
   });
+
+  it("再試行が reject しても、error に残して押せる状態に戻す", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const failure = new Error("再試行の失敗");
+    const screen = await render(
+      <AppError error={new Error("x")} onRetry={() => Promise.reject(failure)} />,
+    );
+    const button = screen.getByRole("button", { name: "再試行" });
+
+    await button.click();
+
+    await expect.element(button).toBeEnabled();
+    expect(consoleError).toHaveBeenCalledWith("[AppError] 再試行が失敗した", { error: failure });
+  });
 });
 
 describe("AppErrorBoundary", () => {
@@ -150,7 +148,8 @@ describe("AppErrorBoundary", () => {
 
     await screen.getByRole("button", { name: "再試行" }).click();
 
-    // resolveOn を外すと、本物の router では Action と commit が互いを待って止まる。偽の router は commit を通らない
+    // resolveOn を外すと、本物の router では Action と commit が互いを待って止まる。偽の router は commit を通らない。
+    // viewTransition: false は、読み直した props と境界の戻しを同じ commit に乗せる順序も支える (app-error.tsx の retry)
     expect(refresh).toHaveBeenCalledExactlyOnceWith({ viewTransition: false, resolveOn: "data" });
     // 再読み込みの前に描き直すと、古い props のまま同じ失敗を繰り返す
     await expect

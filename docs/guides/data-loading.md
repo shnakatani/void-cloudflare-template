@@ -86,7 +86,8 @@ loader で起きたことごとに、返し方を次の表から選ぶ。仕組�
 | 全画面の境界                        | `AppErrorBoundary` の再試行が持つ。足さない (ADR-0050)                                                                                                                                         |
 | 区画の境界 (`SectionErrorBoundary`) | 境界の再試行のボタンが持つ。子を描き直すだけで、loader を読み直さない (ADR-0050)                                                                                                               |
 
-- `router.refresh()` を Action の中で待たない。2026-11-02 時点 (Void 1.4.0) の記録では、`ActionButton` の `action` に渡すと、読み直しの応答が返っても表示が替わらず、ボタンが押せないまま残った (ADR-0050)
+- Action の中で `router.refresh()` を待つときは `{ resolveOn: "data" }` を渡す。既定の `router.refresh()` は React の commit まで決着しないので、Action は commit を待ち、commit は Action の終わりを待って止まる ([Void docs「React navigation completion」][]、ADR-0050)
+- `await` の後の state の更新は `startTransition` で包み直す。包まない更新は Transition にならず ([react.dev「useTransition」][] の Troubleshooting)、読み直した props より先に描かれる。commit の後の DOM が要る処理 (focus など) は effect で行う。`await` の時点の DOM は前の描画のままのことがある ([Void docs「React navigation completion」][])
 - loader が失敗の値を返した区画を、`SectionErrorBoundary` の再試行に任せない。境界が受けるのは描画の throw だけで、子を描き直しても loader は読み直されない (「区画の境界と loader の失敗を分ける理由」)
 
 ## explanation
@@ -117,6 +118,8 @@ loader で起きたことごとに、返し方を次の表から選ぶ。仕組�
 [Cloudflare docs「Spans and attributes」]: https://developers.cloudflare.com/workers/observability/traces/spans-and-attributes/#fetch-handler
 [react.dev「Component」]: https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary
 [react.dev「hydrateRoot」]: https://react.dev/reference/react-dom/client/hydrateRoot#error-logging-in-production
+[react.dev「useTransition」]: https://react.dev/reference/react/useTransition#react-doesnt-treat-my-state-update-after-await-as-a-transition
+[Void docs「React navigation completion」]: https://github.com/voidzero-dev/void/blob/v1.12.2/docs/reference/api/pages.md#react-navigation-completion
 [Void docs「Loaders & Props」]: https://github.com/voidzero-dev/void/blob/v1.5.0/docs/guide/pages-routing/loaders.md
 [Void docs「Resource Clients」]: https://github.com/voidzero-dev/void/blob/v1.5.0/docs/reference/api/resources.md
 [Void docs「Not Found & Errors」]: https://github.com/voidzero-dev/void/blob/v1.11.0/docs/guide/pages-routing/errors.md#http-exceptions
