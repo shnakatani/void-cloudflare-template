@@ -142,7 +142,7 @@ describe("AppErrorBoundary", () => {
     await expectAbsent(screen.getByText("描画の失敗", { exact: false }));
   });
 
-  it("再試行で、クロスフェードにせずに router.refresh を呼び、再読み込みが終わってから子を描き直す", async () => {
+  it("再試行で、クロスフェードにせず page data で決着する router.refresh を呼び、再読み込みが終わってから子を描き直す", async () => {
     const { screen, state, router } = await renderBoundary();
     const refresh = vi.spyOn(router, "refresh");
     const reload = deferMock(refresh);
@@ -150,7 +150,8 @@ describe("AppErrorBoundary", () => {
 
     await screen.getByRole("button", { name: "再試行" }).click();
 
-    expect(refresh).toHaveBeenCalledExactlyOnceWith({ viewTransition: false });
+    // resolveOn を外すと、本物の router では Action と commit が互いを待って止まる。偽の router は commit を通らない
+    expect(refresh).toHaveBeenCalledExactlyOnceWith({ viewTransition: false, resolveOn: "data" });
     // 再読み込みの前に描き直すと、古い props のまま同じ失敗を繰り返す
     await expect
       .element(screen.getByRole("heading", { name: "エラーが発生しました" }))
