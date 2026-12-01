@@ -193,7 +193,7 @@ visit の reject の扱いは、次の案から選んだ。
 | catch して `console.error` に残し、行き先の文書を開く          | 下の表のとおり、Void 自身も、通信の失敗と 500 では行き先を文書ごと読み込み直す。同じ JSON の応答で、ログインとログアウトのどちらも行き先の文書が開いた (2026-12-02)                                                          | **採用** |
 | `pages/` に `_error` を置き、Void の root の失敗の扱いに任せる | Void は境界の plan があるときだけ root に `onUncaughtError` を付ける (`@void/react` 1.12.2 の `runtime/pages-client.mjs`)。`_error` は server の失敗の応答も変えるが、このテンプレートは静的な 500 のページを返す (ADR-0050) | 却下     |
 
-2026-12-02 に Void 1.12.2 の dev で、ログインとログアウトの Action の中の `resolveOn: "data"` の visit を次のように失敗させると、どれも reject しなかった。reject したのは、page data の JSON が読めない応答のとき (上の表) で、`void` 1.12.2 の `dist/pages/client.mjs` を読むと、ページの chunk が読めないときも reject する。
+2026-12-02 に Void 1.12.2 の dev で、ログインとログアウトの Action の中の `resolveOn: "data"` の visit を次のように失敗させると、どれも reject しなかった。reject したのは、page data の JSON が読めない応答のとき (上の表) で、`void` 1.12.2 の `dist/pages/client.mjs` を読むと、ページの chunk が読めないときも、`_error` などの境界の plan が無いこのテンプレートでは reject する。
 
 | 起きたこと                               | 測った Action | visit の決着 | 画面                                            |
 | ---------------------------------------- | ------------- | ------------ | ----------------------------------------------- |

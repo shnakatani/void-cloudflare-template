@@ -11,7 +11,7 @@ export function LogoutButton() {
   const router = useRouter();
   async function logout() {
     // reject (fetch の失敗) も toast に出す。この部品は root の layout の header にあって error boundary の外にあり、
-    // Action が reject すると React が root ごと外して画面が白くなる (ADR-0016)
+    // Action が reject すると React が root ごと外して画面が白くなる (ADR-0050)
     const result = await auth.signOut().catch((error: unknown) => {
       toastMutationError(error);
       return null;

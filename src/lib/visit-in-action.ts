@@ -9,7 +9,7 @@ import { documentLoadFor, loadDocument } from "./chunk-load-error";
  *
  * visit の reject は Action の reject にしない (ADR-0016)。`console.error` に残し、行き先の文書を開く。Action の reject
  * を任せられる error boundary は、部品の置き場所によっては無い。理由と実測は `docs/guides/auth.md`
- * 「Action の中で遷移を待つ理由」にある
+ * 「Action の中で遷移を待つ理由」にある。ページの chunk が読めないときは `ChunkLoadErrorRecovery` も同じ行き先の文書を開く
  */
 export async function visitInAction(
   router: Pick<VoidRouter, "visit">,
