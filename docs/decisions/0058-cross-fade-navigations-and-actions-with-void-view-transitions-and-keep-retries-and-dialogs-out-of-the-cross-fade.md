@@ -1,8 +1,8 @@
-# ADR-0058: 遷移は Void の View Transitions でクロスフェードにし、送信とダイアログの Popup はクロスフェードに混ぜない
+# ADR-0058: 遷移と送信は Void の View Transitions でクロスフェードにし、再試行とダイアログの Popup はクロスフェードに混ぜない
 
 - Status: Accepted
-- Date: 2026-11-02
-- 関連: ADR-0015 (Transition と `<ViewTransition>`)、ADR-0016 (送信は `usePageAction` を通す)、ADR-0020 (registry からの乖離)、ADR-0049 (遷移の読み上げ)、ADR-0056 (一覧の上のダイアログ。閉じる見せ方)
+- Date: 2026-12-02
+- 関連: ADR-0015 (Transition と `<ViewTransition>`)、ADR-0016 (送信は `usePageAction` から Void の `action()` で送る)、ADR-0020 (registry からの乖離)、ADR-0049 (遷移の読み上げ)、ADR-0056 (一覧の上のダイアログ。閉じる見せ方)
 
 ## Context
 
@@ -41,23 +41,24 @@ Void は `voidReact({ viewTransitions: true })` で、遷移を `document.startV
 
 ## Decision
 
-**遷移は `vite.config.ts` の `voidReact({ viewTransitions: true })` でクロスフェードにする。page の action の送信と、再試行の `router.refresh()` はクロスフェードにしない。ダイアログの Popup はクロスフェードから切り出し、Base UI の開閉のアニメーションのまま見せる。ブラウザが自分で遷移のアニメーションを出した戻る・進むでは、View Transition を動かさない。**
+**遷移と page の action の送信は、`vite.config.ts` の `voidReact({ viewTransitions: true })` でクロスフェードにする。再試行の `router.refresh()` はクロスフェードにしない。ダイアログの Popup はクロスフェードから切り出し、Base UI の開閉のアニメーションのまま見せる。ブラウザが自分で遷移のアニメーションを出した戻る・進むでは、View Transition を動かさない。**
 
-| 遷移                                               | クロスフェード                                               | 決める場所                                                |
-| -------------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------- |
-| リンク、`router.visit()` (検索の `replace` を含む) | する                                                         | `vite.config.ts`                                          |
-| 戻る・進む                                         | する。ブラウザが遷移のアニメーションを出したときは動かさない | `src/lib/ua-visual-transition.ts` と `src/styles.css`     |
-| `router.refresh()` (再試行)                        | しない                                                       | 呼ぶ側の `router.refresh({ viewTransition: false })`      |
-| page の action の送信 (redirect の先の描画を含む)  | しない                                                       | `src/hooks/use-page-action.ts` の `viewTransition: false` |
-| 一覧の上のダイアログを閉じる操作                   | しない                                                       | ADR-0056「閉じる見せ方」                                  |
+| 遷移                                               | クロスフェード                                               | 決める場所                                            |
+| -------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------- |
+| リンク、`router.visit()` (検索の `replace` を含む) | する                                                         | `vite.config.ts`                                      |
+| 戻る・進む                                         | する。ブラウザが遷移のアニメーションを出したときは動かさない | `src/lib/ua-visual-transition.ts` と `src/styles.css` |
+| `router.refresh()` (再試行)                        | しない                                                       | 呼ぶ側の `router.refresh({ viewTransition: false })`  |
+| page の action の送信 (redirect の先の描画を含む)  | する                                                         | `vite.config.ts`                                      |
+| 一覧の上のダイアログを閉じる操作                   | しない                                                       | ADR-0056「閉じる見せ方」                              |
 
-送信は遷移ではない。同じページを描き直すか redirect の先を描くかは action が決め、送信の側から見分けられない。送信は `usePageAction` だけを通る (ADR-0016) ので、そこで切る。
+送信は Void の `action()` で送る (ADR-0016)。2026-12-02 時点 (Void 1.12.2) の記録では、`action()` は `viewTransition` を受けず (`dist/pages/client.d.mts` の `ActionOptions`)、送信は全体の設定に従った。同じ日に dev で、一覧の上のダイアログの検証の失敗・保存と行の削除を、`action()` の送信と `viewTransition: false` の送信で見比べたが、違いは分からなかった。止めるには `action()` の中身 (`submitAction`) を写すことになり (ADR-0016「検討した選択肢」)、得るものに見合わない。
 
-再試行も遷移ではない。同じ URL の loader を読み直し、失敗の表示を読み直した中身に替える。Void の既定のままだと、失敗の表示と読み直した中身が 250ms クロスフェードで重なった (Context の実測)。`router.refresh()` は送信と違って 1 つの hook に集まっていないので、呼ぶ側で `viewTransition: false` を渡す。2026-11-02 時点 (Void 1.4.0) の記録では、`router.refresh(options)` は options を `router.visit()` へそのまま渡していた (`packages/void/src/pages/client.ts` の `refreshPage`)。
+再試行も遷移ではない。同じ URL の loader を読み直し、失敗の表示を読み直した中身に替える。Void の既定のままだと、失敗の表示と読み直した中身が 250ms クロスフェードで重なった (Context の実測)。呼ぶ側で `router.refresh({ viewTransition: false })` を渡す。2026-11-02 時点 (Void 1.4.0) の記録では、`router.refresh(options)` は options を `router.visit()` へそのまま渡していた (`packages/void/src/pages/client.ts` の `refreshPage`)。
 
 | 案                                                                    | 評価                                                                                                                                                                     | 採否     |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
-| `viewTransitions: true` を全体に効かせ、送信だけを切る                | 設定 1 つでリンクと戻る・進むに効く。送信は 1 つの hook に集まっている                                                                                                   | **採用** |
+| `viewTransitions: true` を全体に効かせ、再試行だけを切る              | 設定 1 つでリンク・送信・戻る・進むに効く                                                                                                                                | **採用** |
+| 全体に効かせ、再試行と送信を切る                                      | 送信を切るには `action()` の中身を写すことになる。送信のクロスフェードは見比べて違いが分からなかった (上の段落)                                                          | 却下     |
 | 全体は切り、`Link` と `router.visit` ごとに `viewTransition` を付ける | 付け忘れた遷移だけ切り替わり方が違う。戻る・進むは全体の設定に従う (Context の表の Void docs「View Transitions」) ので、全体を切ると戻る・進むでクロスフェードにできない | 却下     |
 | 入れない                                                              | 遷移の切り替わりが見えない                                                                                                                                               | 却下     |
 
@@ -93,9 +94,9 @@ Safari のスワイプのように、ブラウザが自分で遷移のアニメ�
 - 属性は次の `pointerdown`・`keydown` か、ブラウザがアニメーションを出さなかった戻る・進むまで残る。それらを伴わずに始まる遷移 (タイマーから始める `router.visit()`、`pointerdown` と `keydown` を出さない支援技術の操作) は、属性が残っていればクロスフェードしない
 - 検索の visit も、打鍵が止まって URL が変わるたびにクロスフェードになる (ADR-0057)
 - `prefers-reduced-motion: reduce` でもクロスフェードは止まらなかった (2026-11-02、Void 1.4.0 の dev で `reducedMotion: "reduce"` を偽装して、root の animation が 250ms のままだった)。クロスフェードは opacity の変化で、WCAG 2.3.3 の motion animation に当たらない。ダイアログの開閉は registry の部品の閉じ方のままで、reduced motion の扱いも registry の部品に従う
-- 遷移が続けて始まると、飛ばされた View Transition の `AbortError` が unhandled rejection になった (Context の実測)。遷移は完了した。`src/` には `unhandledrejection` を受ける処理が無いので、本番では console に出るだけである。ブラウザテストは偽の router で描き、Void の View Transition を始めないので、テストの設定で `AbortError` を外す処理は持たない。テストで View Transition を自分で始めるときは、前の遷移の `finished` を待ってから次を始める
+- 遷移が続けて始まると、飛ばされた View Transition の `AbortError` が unhandled rejection になった (Context の実測)。2026-12-02 時点 (`@void/react` 1.12.2 の `runtime/pages-client.mjs` の `startViewTransition`) の記録でも、Void は返った `ViewTransition` を使っていなかった。送信もクロスフェードに入るので、送信のあとすぐに遷移を始めたときも起こりうる。同じ日に dev で、行の削除の確定から 0〜400ms あけて別の行の編集を開く操作を 8 通り試し、unhandled rejection は出なかった。遷移は完了した。`src/` には `unhandledrejection` を受ける処理が無いので、本番では console に出るだけである。ブラウザテストは偽の router で描き、Void の View Transition を始めないので、テストの設定で `AbortError` を外す処理は持たない。テストで View Transition を自分で始めるときは、前の遷移の `finished` を待ってから次を始める
 - 遷移の読み上げ (ADR-0049) はクロスフェードの間も働く。リンクで別のページへ移ると、focus は新しいページの `h1` へ移った (2026-11-02、dev)
-- ブラウザテストは偽の router で描く (ADR-0048) ので、Void の View Transition は走らない。テストは `router.visit`・`router.refresh()`・送信に渡る `viewTransition` と、`data-ua-visual-transition` のある間に擬似要素の animation が無いことを見る。Popup を切り出す規則は、`src/components/ui/dialog.test.tsx` が Popup の computed style の `view-transition-name` と `view-transition-class`、遷移の間に root の外の擬似要素が動かないことで見る。Popup が旧画面の snapshot に残らない見た目は、テストで見分けられない。dev で確かめる
+- ブラウザテストは偽の router で描く (ADR-0048) ので、Void の View Transition は走らない。テストは `router.visit`・`router.refresh()` に渡る `viewTransition` と、`data-ua-visual-transition` のある間に擬似要素の animation が無いことを見る。Popup を切り出す規則は、`src/components/ui/dialog.test.tsx` が Popup の computed style の `view-transition-name` と `view-transition-class`、遷移の間に root の外の擬似要素が動かないことで見る。Popup が旧画面の snapshot に残らない見た目は、テストで見分けられない。dev で確かめる
 - 再評価条件
   - Void が遷移の `ViewTransition` の `ready` を拾うようになったら、unhandled rejection の Consequences を外す
   - Void が戻る・進むの遷移に `viewTransition` を渡す口か、View Transition の `types` を持ったら、`data-ua-visual-transition` と閉じる遷移の Overlay を比べ直す

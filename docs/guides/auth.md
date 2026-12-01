@@ -148,9 +148,9 @@ printf '\nBETTER_AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" >> .env
 
 ### redirect を絶対 URL で書く理由
 
-middleware と handler の `c.redirect()` は、渡した location に要求の query を足さない ([Void docs「Redirects」][]: "It sends the location you provide without adding the request query.")。named action の相対の redirect は、action の URL に書いた query (action の名前を除く) を行き先に残す。`usePageAction` の `pageQuery` で載せたページの query もこれに入る。Void が今のページから足した query は残さない ([Void docs「Rewrites」][] の `c.redirect()`)。2026-11-23 時点 (Void 1.11.0) の記録では、Void が query を足すのは、named action の要求で `/` で始まる path を渡したときだけで、絶対 URL はそのまま送っていた (`runtime/routing/index.ts`)。
+middleware と handler の `c.redirect()` は、渡した location に要求の query を足さない ([Void docs「Redirects」][]: "It sends the location you provide without adding the request query.")。named action の相対の redirect は、action の URL に書いた query (action の名前を除く) を行き先に残す。Void が今のページから足した query は残さない ([Void docs「Rewrites」][] の `c.redirect()`)。2026-11-23 時点 (Void 1.11.0) の記録では、Void が query を足すのは、named action の要求で `/` で始まる path を渡したときだけで、絶対 URL はそのまま送っていた (`runtime/routing/index.ts`)。
 
-絶対 URL で渡すのは、すべての `c.redirect` を 1 つの規範にそろえるためである。named action の保存のあとに一覧へ戻す redirect は、相対の path だとダイアログを開く query が行き先に残る (ADR-0056)。相対の path に替えるなら、`location` を絶対 URL で比べる `verify:auth-redirect` も直すことになる。
+絶対 URL で渡すのは、すべての `c.redirect` を 1 つの規範にそろえるためである。相対の path では、named action の URL に query を書いたかどうかで行き先が変わる。相対の path に替えるなら、`location` を絶対 URL で比べる `verify:auth-redirect` も直すことになる。
 
 ### 別の origin からの書き込みが止まる仕組み
 

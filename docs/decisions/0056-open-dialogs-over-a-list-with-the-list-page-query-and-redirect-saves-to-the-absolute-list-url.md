@@ -1,8 +1,8 @@
 # ADR-0056: 一覧の上に重ねるダイアログは、一覧のページの query で開き、保存と削除は一覧の絶対 URL へ redirect して条件を保つ
 
 - Status: Accepted
-- Date: 2026-11-02
-- 関連: ADR-0016 (ページの query を `pageQuery` で action の URL に載せる)、ADR-0042 (押したリンクの `Spinner`)、ADR-0017 (完了点と、後の送信による取り消し)、ADR-0027 (ページは URL の変化で作り直さず、props の変化を effect で通知する)、ADR-0049 (遷移の読み上げ)、ADR-0053 (redirect を絶対 URL で返す)、ADR-0058 (遷移のクロスフェード)、ADR-0063 (リンクは既定で先読みしない)
+- Date: 2026-12-02
+- 関連: ADR-0016 (送信は Void の `action()` で送り、ページの query は Void が足す)、ADR-0042 (押したリンクの `Spinner`)、ADR-0017 (完了点と、後の送信による取り消し)、ADR-0027 (ページは URL の変化で作り直さず、props の変化を effect で通知する)、ADR-0049 (遷移の読み上げ)、ADR-0053 (redirect を絶対 URL で返す)、ADR-0058 (遷移のクロスフェード)、ADR-0063 (リンクは既定で先読みしない)
 
 ## Context
 
@@ -15,8 +15,7 @@
 | Void docs「Layouts & Shared Data」                                                                          | layout は遷移の間も部品の state を保つ。layout のデータは middleware の `shared` だけで、"Shared data comes from middleware; page props come from the loader." と書く                                                                                                                                                                                                                                                    |
 | Void 1.4.0 のソース `packages/void/src/pages/scan.ts` の `scanPages`                                        | `.server` の companion を探すのはページのファイルだけで、layout のファイルは探していなかった。layout は loader を持てなかった。1 つの URL に描くページは 1 つで、子 route の `<Outlet />` に当たる仕組みは無かった                                                                                                                                                                                                       |
 | Void docs「Pages API」(`reference/api/pages.md`)                                                            | Vue と Solid は GET の遷移でページを作り直すと書く。React については書かない                                                                                                                                                                                                                                                                                                                                             |
-| Void 1.4.0 の `.void/routes.d.ts` の `ActionUrl`                                                            | `<page>` か `<page>?<action 名>` だけを許し、ほかの query を持てなかった (ADR-0016「制約: 検証の失敗は action の URL のページとして描き直され、`ActionUrl` は query を持てない」)                                                                                                                                                                                                                                        |
-| Void docs「Actions & Forms」の Named Actions と `reference/api/rewrites.md` の `c.redirect()` (Void 1.11.0) | named action の相対の redirect は、action の URL に書いた query (action の名前を除く) を行き先に残す。`usePageAction` の `pageQuery` で載せたページの query もこれに入る。Void が今のページから足した query は残さない                                                                                                                                                                                                   |
+| Void docs「Actions & Forms」の Named Actions と `reference/api/rewrites.md` の `c.redirect()` (Void 1.11.0) | named action の相対の redirect は、action の URL に書いた query (action の名前を除く) を行き先に残す。Void が今のページから足した query は残さない                                                                                                                                                                                                                                                                       |
 | Void docs「Pages API」の `useNavigation()`                                                                  | 読み込み中の遷移の `state` と行き先の `location` を返す。2026-11-02 時点 (Void 1.4.0) の記録では、戻る・進むも `router.visit` を通っていたので、同じく行き先を返した (`packages/react/src/runtime/pages-client.ts` の `setPopStateHandler`)                                                                                                                                                                              |
 | Void 1.4.0 の `packages/react/src/runtime/pages-client.ts` の `navigationFallback`                          | `startReactPages` の option で、遷移の読み込み中の受け皿を、待ちの閾値なしに次の frame で出していた。受け皿はページの部品の位置 (Suspense の fallback) に描かれ、一覧ごと置き換わる作りだった。生成される client の入り口 (`plugin-pages.ts` の `generateClientEntry`) はこの option を渡さず、`voidReact()` にも無かったので、利用者は使えなかった (コードの読み。前半は 2026-11-02 時点、後半は 2026-11-03 時点の記録) |
 
@@ -36,11 +35,11 @@
 
 ## Decision
 
-**一覧の上に重ねるダイアログは、一覧のページの query (`<一覧>?new=`、`<一覧>?edit=<id>`) で開く。1 つの loader が、一覧と開くダイアログの値を返す。保存と削除の action は、ページの query を action の URL で受け (ADR-0016)、一覧の条件を保った一覧の絶対 URL へ redirect する。**
+**一覧の上に重ねるダイアログは、一覧のページの query (`<一覧>?new=`、`<一覧>?edit=<id>`) で開く。1 つの loader が、一覧と開くダイアログの値を返す。保存と削除の action は、Void が送信に足すページの query を受け (ADR-0016)、一覧の条件を保った一覧の絶対 URL へ redirect する。**
 
 - Dialog の Root は開閉をまたいで描いたまま残し、`open` を loader の props から導く。閉じる操作 (キャンセル、Escape、外側のクリック) は、条件を保った一覧の URL への遷移にする
 - ダイアログを開くリンクに `prefetch` を渡さない。先読みすると、visit は hover の時点の page data でダイアログを描き (ADR-0063)、編集のフォームが古い値で始まる。開くたびに loader を走らせて最新の値で開く
-- action は一覧の条件 (`q`) を `c.req.query()` で読み、`new URL(<一覧の URL>, c.req.url).href` へ redirect する。相対の URL は、載せたダイアログの key を行き先に混ぜ、閉じるはずのダイアログが開いたまま残る
+- action は一覧の条件 (`q`) を `c.req.query()` で読み、`new URL(<一覧の URL>, c.req.url).href` へ redirect する。絶対 URL で返す理由は `docs/guides/auth.md`「redirect を絶対 URL で書く理由」にある
 - ダイアログを開く query の key と、named action の名前を分ける (`?new` と `?create`)。2026-11-02 時点 (Void 1.4.0) の記録では、Void は action の URL の最初の key を action の名前として読んでいた (`packages/void/src/pages/action-key.ts`) ので、同じ名前だとページの URL へ送った POST がその action を呼ぶ作りだった (推論)
 - ページの `head` は、props のダイアログの値で title を変える。直に開いたタブの名前がダイアログに合う
 - ダイアログの開閉の title は、`QueryDialog` が props の変化で読み上げる。query だけの遷移は遷移の読み上げの部品 (ADR-0049) が読まないので、ADR-0027 と同じ形 (直前に読んだ値を ref に持ち、初期表示では読まない) で読む
@@ -77,6 +76,7 @@
 
 - props のダイアログが閉じた後も、直前に開いていたダイアログの中身を、Base UI が閉じ終わりを `onOpenChangeComplete(false)` で知らせるまで描く。中身を外すと、Popup は閉じるアニメーションを流さずに commit の時点で消えた (2026-11-02、dev で Escape の直後を frame ごとに採り、Popup は `data-closed` が付かないまま 3 frame 目に無くなった)
 - 閉じる操作の遷移は `viewTransition: false` で始める。クロスフェード (ADR-0058) にすると、Overlay が root の旧画面の snapshot に残り、Base UI の閉じ方 (100ms) より長い 250ms かけて薄れる
+- 保存の redirect は送信なので、クロスフェードに入る (ADR-0058)。Overlay は、戻る・進むで閉じるときと同じく旧画面の snapshot で薄れるとみている (推論。測っていない)。2026-12-02 に dev で、保存を `viewTransition: false` の送信と見比べたが、違いは分からなかった
 - 閉じた props の間に別のダイアログが開いたら、閉じかけの中身を描くのをやめ、開いたダイアログに替える
 - 別のダイアログに替わるとき、前の Popup は、開いたまま替わるなら閉じるアニメーションを流さずに消え、閉じかけの間に替わるなら流れ始めた閉じるアニメーションが途中で切れて消えた。替わる側の Popup は Base UI の開くアニメーションで出た。1 つの Root は `open` を 1 つしか持たず、前の Popup を閉じながら次を開けない。中身は `key` で作り直すので、Overlay も替わる側のものが開くアニメーションで出た。ぼかしは途切れなかった。前の Overlay は旧画面の snapshot に残り、root のクロスフェードで薄れた (2026-11-02、dev、Void 1.4.0、@base-ui/react 1.9.0、animation を 10 分の 1 の速さにして frame ごとに Popup と Overlay の opacity を記録し、screenshot で確かめた)
 - 2026-11-02 時点 (`@base-ui/react` 1.9.0) の記録では、開いた元へ focus が戻るのは、Popup が外れる commit で、閉じるアニメーションの後だった。それまで focus は閉じかけの Popup に残った。Base UI が trigger から開くダイアログと同じ時点だった。`FloatingFocusManager` の後始末は `disabled` (`!mounted`) の変化で走り、`open` を見ていなかった (`DialogPopup.mjs`、`FloatingFocusManager.mjs`)。2026-11-02 の dev では、Escape のあと `data-closed` が 38ms、Popup が外れたのが 143ms、開いた元のリンクの `focusin` が 144ms だった
@@ -118,7 +118,7 @@
 ## Consequences
 
 - 戻る・進むで閉じると、Popup は Base UI の閉じ方で消えるが、Overlay はクロスフェードで 250ms かけて薄れる。戻る・進むの遷移の `viewTransition` は、2026-11-02 時点 (Void 1.4.0) では Void の外から変えられなかった (ADR-0058)
-- 2026-11-02 に dev (Void 1.4.0) で確かめると、保存のあとの redirect は履歴を積み、保存のあとブラウザの戻るを押すと、ダイアログがもう一度開いた。`usePageAction` は `submitAction` に `replace` を渡していない (ADR-0016「mutation の書き方」)
+- 2026-11-02 に dev (Void 1.4.0) で確かめると、保存のあとの redirect は履歴を積み、保存のあとブラウザの戻るを押すと、ダイアログがもう一度開いた。2026-12-02 時点 (Void 1.12.2) の記録では、`action()` は `replace` を受けなかった (`dist/pages/client.d.mts` の `ActionOptions`、ADR-0016「mutation の書き方」)
 - 開くリンク、閉じる遷移、保存と削除の action は、どれも `preserveScroll` を渡して一覧の scroll の位置を保つ。Void は `preserveScroll` の無い遷移で先頭へ scroll し (Void docs「Scroll Restoration」)、一覧を下まで送ってから開閉・保存・削除すると、開いた元のリンクや次の行へ戻した focus が画面の外に出た (2026-11-02、dev、30 行、1280×720)。scroll の位置は Void の遷移が動かすので、偽の router で描くブラウザテスト (ADR-0048) では測れない。テストは visit と送信に `preserveScroll` が渡ることを見る
 - 開閉のたびに一覧も読み直す。loader が 1 つなので、ダイアログの値だけを読む経路は無い
 - 開くと、`QueryDialog` が title を 1 回 announce し、focus はダイアログの中の入力欄へ移る。ダイアログの名前 (`aria-labelledby` の見出し) は、focus が中へ移ったときに支援技術が読む。2026-11-02 に dev (Void 1.4.0、headed の playwright-cli) で announce と `focusin` を記録して確かめた。スクリーンリーダーが読む回数は数えていない
