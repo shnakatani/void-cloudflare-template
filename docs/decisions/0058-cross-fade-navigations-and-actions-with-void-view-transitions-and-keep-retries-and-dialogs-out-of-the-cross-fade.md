@@ -53,7 +53,7 @@ Void は `voidReact({ viewTransitions: true })` で、遷移を `document.startV
 
 送信は Void の `action()` で送る (ADR-0016)。2026-12-02 時点 (Void 1.12.2) の記録では、`action()` は `viewTransition` を受けず (`dist/pages/client.d.mts` の `ActionOptions`)、送信は全体の設定に従った。同じ日に dev で、一覧の上のダイアログの検証の失敗・保存と行の削除を、`action()` の送信と `viewTransition: false` の送信で見比べたが、違いは分からなかった。止めるには `action()` の中身 (`submitAction`) を写すことになり (ADR-0016「検討した選択肢」)、得るものに見合わない。
 
-再試行は遷移ではない。同じ URL の loader を読み直し、失敗の表示を読み直した中身に替える。Void の既定のままだと、失敗の表示と読み直した中身が 250ms クロスフェードで重なった (Context の実測)。呼ぶ側で `router.refresh({ viewTransition: false })` を渡す。2026-11-02 時点 (Void 1.4.0) の記録では、`router.refresh(options)` は options を `router.visit()` へそのまま渡していた (`packages/void/src/pages/client.ts` の `refreshPage`)。
+再試行は遷移ではない。同じ URL の loader を読み直し、失敗の表示を読み直した中身に替える。Void の既定のままだと、失敗の表示と読み直した中身が 250ms クロスフェードで重なった (Context の実測)。呼ぶ側で `router.refresh({ viewTransition: false })` を渡す。2026-11-02 時点 (Void 1.4.0) の記録では、`router.refresh(options)` は options を `router.visit()` へそのまま渡していた (`packages/void/src/pages/client.ts` の `refreshPage`)。 全画面のエラー表示の再試行では、`viewTransition: false` は、境界の戻しを読み直した props と同じ commit に乗せる前提でもある (ADR-0050 の Consequences)。
 
 | 案                                                                    | 評価                                                                                                                                                                     | 採否     |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |

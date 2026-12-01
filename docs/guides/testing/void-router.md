@@ -39,13 +39,13 @@ await render(
 
 偽の router は Void の遷移の仕組みを持たない (ADR-0048)。次に頼る振る舞いは、部品のテストでは確かめられない。
 
-| 再現しないもの                                 | 確かめる場所                                                                                                                                                                         |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| loader の実行と、新しい props での描画         | dev server で遷移させる。props で決まる描画は、props を渡した部品のテストで確かめる                                                                                                  |
-| `document.title` の書き換え                    | テストの中で `document.title` を書き換えて再現する (ADR-0049)。書き換わる時点は dev server で確かめる                                                                                |
-| Action の中で既定の `visit` を待つと止まること | 偽の `visit` は options によらずすぐ決着する。`resolveOn: "data"` を渡したことは `router.visits` の options で確かめ、Action の pending が解けて遷移することは dev server で確かめる |
-| scroll の位置                                  | dev server で確かめる                                                                                                                                                                |
-| View Transition                                | テストは `visit` と `refresh` に渡った `viewTransition` の値で確かめる (ADR-0058)                                                                                                    |
+| 再現しないもの                                            | 確かめる場所                                                                                                                                                                                                           |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| loader の実行と、新しい props での描画                    | dev server で遷移させる。props で決まる描画は、props を渡した部品のテストで確かめる                                                                                                                                    |
+| `document.title` の書き換え                               | テストの中で `document.title` を書き換えて再現する (ADR-0049)。書き換わる時点は dev server で確かめる                                                                                                                  |
+| Action の中で既定の `visit`・`refresh` を待つと止まること | 偽の `visit`・`refresh` は options によらずすぐ決着する。`resolveOn: "data"` を渡したことは `router.visits` と `refresh` の呼び出しの options で確かめ、Action の pending が解けて遷移することは dev server で確かめる |
+| scroll の位置                                             | dev server で確かめる                                                                                                                                                                                                  |
+| View Transition                                           | テストは `visit` と `refresh` に渡った `viewTransition` の値で確かめる (ADR-0058)                                                                                                                                      |
 
 - Void を上げたら、`RouterContext`・`NavigationContext`・`SharedContext`・`setActionRouter` が `@void/react` の export に残っているかを確かめる (ADR-0048)。`setActionRouter` は docs に無く、Void の runtime が起動時にページの router を登録する関数である (`@void/react` 1.12.2 の `runtime/pages-client.mjs`)
 

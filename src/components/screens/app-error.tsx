@@ -67,7 +67,7 @@ export function AppError({ error, onRetry }: { error: unknown; onRetry: () => Pr
  * `await` の後の境界の戻しは `startTransition` で包み直す (react.dev「useTransition」の Troubleshooting)。React は進行中の
  * Transition をまとめて commit するので、戻しは読み直した props と一緒に描かれる (同じページの Caveats)。
  * `viewTransition: false` もこの順序を支える。クロスフェードにすると、Void は props の入れ替えを View Transition の callback に
- * 回し、Action の後に描くので、境界が古い props で描き直す (ADR-0050 の Consequences)。
+ * 回し、Action の後に描くので、境界が古い props で描き直しうる (推論。ADR-0050 の Consequences)。
  * 見出しへの focus は commit の後に要るので、`AppErrorBoundary` の effect が移す
  */
 function AppErrorFallback({ error, resetErrorBoundary }: FallbackProps) {

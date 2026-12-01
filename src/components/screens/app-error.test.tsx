@@ -148,8 +148,7 @@ describe("AppErrorBoundary", () => {
 
     await screen.getByRole("button", { name: "再試行" }).click();
 
-    // resolveOn を外すと、本物の router では Action と commit が互いを待って止まる。偽の router は commit を通らない。
-    // viewTransition: false は、読み直した props と境界の戻しを同じ commit に乗せる順序も支える (app-error.tsx の retry)
+    // resolveOn を外すと、本物の router では Action と commit が互いを待って止まる。偽の router は commit を通らない
     expect(refresh).toHaveBeenCalledExactlyOnceWith({ viewTransition: false, resolveOn: "data" });
     // 再読み込みの前に描き直すと、古い props のまま同じ失敗を繰り返す
     await expect

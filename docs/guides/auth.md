@@ -182,7 +182,7 @@ Void の docs は、route ごとの middleware を `defineHandler(middleware, ha
 
 ### Action の中で遷移を待つ理由
 
-Void の React の遷移は Transition として予約され ([Void docs「Pages API」][] の `useRouter()`)、既定の `await router.visit()` は React が新しいページを commit するまで決着しない ([Void docs「React navigation completion」][])。React は進行中の Transition をまとめる ([React docs「useTransition」][] の Caveats) ので、Action の中で既定の visit を await すると、Action は commit を待ち、commit は Action の終わりを待つ。2026-12-02 に Void 1.12.2 の dev で、ログインの `ActionForm` とログアウトの `ActionButton` のどちらも、6 秒たってもボタンが pending のまま、URL も変わらなかった。`resolveOn: "data"` の visit は遷移先の page data が揃った時点で決着し、Action は commit の前に終われる (同じ docs)。
+Void の React の遷移は Transition として予約され ([Void docs「Pages Adapters」][] の `useRouter()`)、既定の `await router.visit()` は React が新しいページを commit するまで決着しない ([Void docs「React navigation completion」][])。React は進行中の Transition をまとめる ([React docs「useTransition」][] の Caveats) ので、Action の中で既定の visit を await すると、Action は commit を待ち、commit は Action の終わりを待つ。2026-12-02 に Void 1.12.2 の dev で、ログインの `ActionForm` とログアウトの `ActionButton` のどちらも、6 秒たってもボタンが pending のまま、URL も変わらなかった。`resolveOn: "data"` の visit は遷移先の page data が揃った時点で決着し、Action は commit の前に終われる (同じ docs)。
 
 visit の reject の扱いは、次の案から選んだ。
 
@@ -214,8 +214,8 @@ visit の reject の扱いは、次の案から選んだ。
 [Void docs「Edge Prerendering」]: https://github.com/voidzero-dev/void/blob/v1.11.0/docs/guide/edge/prerendering.md
 [Void docs「Not Found & Errors」]: https://github.com/voidzero-dev/void/blob/v1.11.0/docs/guide/pages-routing/errors.md#http-exceptions
 [Void docs「Environment variables」]: https://github.com/voidzero-dev/void/blob/v1.11.0/docs/guide/env-vars.md
-[Void docs「Pages API」]: https://github.com/voidzero-dev/void/blob/v1.12.2/docs/reference/api/pages.md
-[Void docs「React navigation completion」]: https://github.com/voidzero-dev/void/blob/v1.12.2/docs/reference/api/pages.md#react-navigation-completion
+[Void docs「Pages Adapters」]: https://github.com/voidzero-dev/void/blob/v1.12.2/docs/reference/api/pages.md
+[Void docs「React navigation completion」]: https://github.com/voidzero-dev/void/blob/v1.12.2/docs/reference/api/pages.md
 [Void docs「Actions & Forms」]: https://github.com/voidzero-dev/void/blob/v1.4.0/docs/guide/pages-routing/actions-and-forms.md
 [Better Auth docs「Email & Password」]: https://www.better-auth.com/docs/authentication/email-password
 [Better Auth docs「Admin」]: https://www.better-auth.com/docs/plugins/admin
