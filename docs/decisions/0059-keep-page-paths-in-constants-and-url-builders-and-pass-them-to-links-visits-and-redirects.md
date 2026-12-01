@@ -25,7 +25,7 @@
 
 ## Decision
 
-**ページの path は定数に 1 か所で持ち、定数の値を `satisfies RoutePath` で生成された route の型に当てる。query や param を持つ URL は、その定数を `routeUrl()` に渡して組む関数に 1 か所で持つ。`Link`・`ButtonLink`・`NavLink` の `href`、`router.visit` と `startVisit` にはそれを渡し、`c.redirect` にはそれを絶対 URL にして渡す。path の文字列を直に書かない。**
+**ページの path は定数に 1 か所で持ち、定数の値を `satisfies RoutePath` で生成された route の型に当てる。query や param を持つ URL は、その定数を `routeUrl()` に渡して組む関数に 1 か所で持つ。`Link`・`ButtonLink` の `href`、`router.visit` と `startVisit` にはそれを渡し、`c.redirect` にはそれを絶対 URL にして渡す。path の文字列を直に書かない。**
 
 - path の定数は `export const <名前> = "<path>" satisfies RoutePath;` と書き、`RoutePath` は `void/routes` から `import type` する。ページを動かすか消すと、`void prepare` のあとの `vp check` が定数の行で TS1360 を出す
 - path の定数は、URL を組む関数と別のモジュールに置く。定数のモジュールは、ほかの path の定数と型のほかを import しない。URL を組む関数と守る path の一覧は、その定数を import する。認証の画面の path は `src/features/auth/access.ts` の `HOME_PATH`・`LOGIN_PATH`・`SIGNUP_PATH` が持つ

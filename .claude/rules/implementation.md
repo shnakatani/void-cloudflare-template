@@ -88,7 +88,7 @@ lint では見ないのでレビューで見る。
 
 `Link` の `href` の文字列は型検査も lint も見ないのでレビューで見る (ADR-0059)。
 
-- アプリのページへ遷移する `Link`・`ButtonLink`・`NavLink` の `href`、`router.visit` と `startVisit` に path の文字列を直に書かず、path の定数か URL を組む関数を渡す。`href` の文字列は在らない path でも型検査を通り、押すまで 404 に気付けない (ADR-0059)
+- アプリのページへ遷移する `Link`・`ButtonLink` の `href`、`router.visit` と `startVisit` に path の文字列を直に書かず、path の定数か URL を組む関数を渡す。`href` の文字列は在らない path でも型検査を通り、押すまで 404 に気付けない (ADR-0059)
 - path の定数は `"<path>" satisfies RoutePath` (`void/routes` の型) で書く。当てないと、ページを動かしたあとも古い path のまま型検査を通る (ADR-0059)
 - ページを足す・動かす・消したら、`vp exec void prepare` を打つか dev server を起動してから `vp check` を打つ。`vp check` は route の型を作り直さず、古い型のまま通る (ADR-0059)
 - `c.redirect` には、path の定数か URL を組む関数の値を `new URL(<値>, c.req.url).href` で絶対 URL にして渡す。named action の相対の redirect は、action の URL に書いた query (`pageQuery` で載せたページの query を含む) を行き先に残す (`docs/guides/auth.md`「redirect を絶対 URL で書く理由」)
@@ -103,7 +103,7 @@ lint では見ないのでレビューで見る。
 
 - ページのデータは `pages/<path>.server.ts` の loader が返す props で読む。client にサーバの状態の取得やキャッシュの層 (TanStack Query など) を足さず、取り直しは action の応答、`router.refresh()`、遷移の loader の再実行に任せる (ADR-0063)
 - 遅い値も loader で await して返す。deferred props は使わない (ADR-0051)。遷移を待たせたくない値は、ページを分ける (ADR-0063)
-- `Link`・`ButtonLink`・`NavLink` に既定で `prefetch` を渡さず、`voidReact()` に `prefetch.defaultStrategy` を置かない。渡すときは `cacheFor` も明示し、行き先の値が hover の時点のものになってよいページに限る。visit は先読みの cache の値をそのまま描き、取り直した値には入れ替わらないことがある (ADR-0063)
+- `Link`・`ButtonLink` に既定で `prefetch` を渡さず、`voidReact()` に `prefetch.defaultStrategy` を置かない。渡すときは `cacheFor` も明示し、行き先の値が hover の時点のものになってよいページに限る。visit は先読みの cache の値をそのまま描き、取り直した値には入れ替わらないことがある (ADR-0063)
 
 ## ページの失敗は loader の値と区画の境界で受ける
 

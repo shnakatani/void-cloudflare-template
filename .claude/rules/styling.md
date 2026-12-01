@@ -130,7 +130,7 @@ Why: token 経由なら dark mode 対応とデザイン変更が `styles.css` �
 ## 操作できる要素の組み方
 
 - ボタンの見た目のリンクは `ButtonLink` で組み、`Button` の `render` でリンクを描かない。ボタンの見た目のリンクを部品の `render` に渡すときも `ButtonLink` を渡す。無効にするときは `disabled` を渡し、無効のボタンに描き替えない。描き替えると、解けたときに focus が `<body>` へ落ちる (`docs/guides/styling-and-tokens.md`「外見を層の外へ配る」)
-- `Link` を描く部品 (`Link`、`NavLink`、`ButtonLink`) を部品の `render` に渡すときは `prefetch="visible"` を付けない (`SidebarMenuButton` の `render` に `NavLink` を渡す形も当たる)。先読みが起きず、何も報告されない (`docs/guides/styling-and-tokens.md`「外見を層の外へ配る」)
+- `Link` を描く部品 (`Link`、`ButtonLink`) を部品の `render` に渡すときは `prefetch="visible"` を付けない (`SidebarMenuButton` の `render` に `Link` を渡す形も当たる)。先読みが起きず、何も報告されない (`docs/guides/styling-and-tokens.md`「外見を層の外へ配る」)
 - 段落に区切って書く長さの文字列 (本文、説明) は改行を許し、`FormTextareaField` (`form-fields.tsx`) で受け、表示では `whitespace-pre-wrap` で改行を保つ。`type="text"` の input は値から改行を取り除き、`whitespace-normal` は改行を空白にまとめる (`docs/guides/forms-and-inputs.md`「複数行の入力欄を組む」)
 - input の上に疑似要素や別の要素を重ねて hit 領域を広げない。重なった要素が pointer を受け、本体がクリックを受け取れなくなる (`docs/guides/forms-and-inputs.md`「入力欄の周りに要素を置く」)
 - checkbox 行を素の `<label>` や手書きの `role="group"` で組まない。複数選択の既定は `FieldSet` + `FieldLegend` の中の `FieldGroup data-slot="checkbox-group"` に `Field orientation="horizontal"` の行を並べる形。`FieldLegend` がまとまりの名前になり、行間は registry の間隔に寄る (`docs/guides/forms-and-inputs.md`「入力欄の周りに要素を置く」)
@@ -160,7 +160,7 @@ lint は custom `<Button>` の中身を見ない。テストが画面を見る�
 - メニュー全体を包む単一の `DropdownMenuGroup` に、トリガーの名前を繰り返す `DropdownMenuLabel` を置かない。menu はトリガーを名前に持つので区別が増えない (`docs/guides/accessibility.md`「メニューの項目をグループに分ける」)
 - メニューのグループの見出し (`DropdownMenuLabel`) はグループごとに要否を決め、全グループには求めない。「迷ったら与える側に倒す」はグループの見出しには及ばない。見出しの無いグループも区切りで分かれる (`docs/guides/accessibility.md`「メニューの項目をグループに分ける」)
 - ナビゲーションは `<nav>` で包み、複数あるならそれぞれに区別できる名前を与える。同じリンクの組なら同じ名前にする (`docs/guides/accessibility.md`「ナビゲーションを組む」)
-- 1 つのまとまり (`<nav>` など) の中では、現在地の項目 1 つだけに `aria-current="page"` を付ける。現在地の印は `NavLink` が `useRouter().path` と pathname を比べて付けるので、手で書くのは `NavLink` を使わないときだけ。query と hash は比べず、末尾の `/` も正規化しない (`docs/guides/accessibility.md`「ナビゲーションを組む」)
+- 1 つのまとまり (`<nav>` など) の中では、現在地の項目 1 つだけに `aria-current="page"` を付ける。現在地の印は Void の `Link` (と `ButtonLink`) が付ける。query だけが違うリンクを並べて `aria-current` が 2 つ以上に付くときは、外すリンクにだけ、今の URL に応じて `aria-current` と `data-void-active` の両方を `undefined` で渡す。渡し方と `false` を使わない理由は `docs/guides/accessibility.md`「ナビゲーションを組む」
 
 ### accessible name の落とし穴
 
