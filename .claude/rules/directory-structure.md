@@ -78,7 +78,7 @@ paths:
 - 付随ファイルの種別は `scripts/lib/companion-files.ts` だけが定義する。種別を足すときはそこだけを直す (`docs/guides/placement.md`「`src/components/ui/` に付随ファイルを置く」)
 - helper や `src/test/` をアプリのコードから import しない。lint (`no-restricted-imports`) が止める (ADR-0008)
 - story (`*.stories.*`) も `no-restricted-imports` の対象から外す。出荷される bundle に入らない (ADR-0008)
-- Void の規約のディレクトリ (`pages/`・`middleware/` など) にテストと helper を置かない。`tests/` の下に規約のディレクトリの階層を写して置き (`tests/pages/layout.test.tsx`)、helper は `<名前>.test-helpers.ts(x)` と名付ける。規約のディレクトリの中に置くと、`_` で始めてもどの project にも集められず、`pages/` の下は Void がページとして読む (`docs/guides/testing/configuration.md`「テストの種別と置き場所」)
+- Void の規約のディレクトリ (`pages/`・`middleware/` など) にテストと helper を置かない。`tests/` の下に規約のディレクトリの階層を写して置き (`tests/pages/layout.test.tsx`)、helper は `<名前>.test-helpers.ts(x)` と名付ける。規約のディレクトリの中に置くと、どの project にも集められない (`_` で始めても同じ)。`_` で始めない `pages/` の下のファイルは、Void がページとして読む (`docs/guides/testing/configuration.md`「テストの種別と置き場所」)
 - helper のテストは helper と同じディレクトリに置く。DOM が要るものは `*.test.tsx` (browser project)、純粋なものは `*.test.ts` (unit project) にする (`docs/guides/placement.md`「`src/test/` に helper を置く」)
 
 ## shadcn コンポーネント導入時のチェック

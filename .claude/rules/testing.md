@@ -33,7 +33,7 @@ paths:
 | 成果物の検査           | ビルド結果に現れる挙動の欠落 | `scripts/checks/runtime/`                           | `vp build` の後に `vp run verify:<name>` (`docs/guides/testing/check-scripts.md`「検査スクリプトを足す」)                                                                                                                                        |
 
 - `expectTypeOf` だけのテストは `*.test-d.ts` に置き、実行するテストと同じファイルに書かない。`*.test.ts(x)` に書くと、型しか確かめないテストが `vp test run` で pass として数えられる (`docs/guides/testing/type-tests.md`「`*.test-d.ts` に分ける理由」)
-- Void の規約のディレクトリ (`pages/`・`middleware/` など) のコードのテストと helper は、`tests/` の下に規約のディレクトリの階層を写して置く (`tests/pages/layout.test.tsx`)。規約のディレクトリの中に置くと、`_` で始めてもどの project にも集められず、`pages/` の下は Void がページとして読む (`docs/guides/testing/configuration.md`「テストの種別と置き場所」)
+- Void の規約のディレクトリ (`pages/`・`middleware/` など) のコードのテストと helper は、`tests/` の下に規約のディレクトリの階層を写して置く (`tests/pages/layout.test.tsx`)。規約のディレクトリの中に置くと、どの project にも集められない (`_` で始めても同じ)。`_` で始めない `pages/` の下のファイルは、Void がページとして読む (`docs/guides/testing/configuration.md`「テストの種別と置き場所」)
 - `tests/` の下には規約のディレクトリの写しだけを作る。ルートの規約のファイル (`env.ts`・`auth.ts` など) は、テストできる部分を `src/` に切り出してそこで試す。`tests/` のほかの場所のファイルはどの tsconfig にも入らず、`vp check` は知らせない (`docs/guides/testing/configuration.md`「テストの種別と置き場所」)
 - `tests/` に置く helper も `<名前>.test-helpers.ts(x)` と名付ける。アプリのコードからの import を lint はファイル名で止める (`docs/guides/testing/configuration.md`「テストの種別と置き場所」)
 
