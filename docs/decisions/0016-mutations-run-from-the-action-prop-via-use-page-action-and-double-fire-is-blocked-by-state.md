@@ -75,12 +75,12 @@ Error Boundary は画面ごと差し替わる。`action()` の throw を Action 
 `dialog.tsx` の `ActionDialogContent` は `DialogContent` の中を `display: contents` の `ActionForm` で包む。form の置き場所の比較は `docs/guides/forms-and-inputs.md`「フォームを `DialogContent` の中に置く理由」にある。
 React の `<form action>` + `useFormStatus` と、Void の `Form` / `useForm` は使わない。submit の経路を TanStack Form の `handleSubmit` (FormData を経由しない) にし、form の値と検証を TanStack Form に持たせる (Void の `useForm` は値とエラーを自分の state に持ち、`Form` は native の form action で送る。`actions-and-forms.md`「`useForm` API」)。決着前の二重 submit は部品側の dedupe で塞ぐ。`ActionForm` の context は `useFormStatus` と同じ形で pending を子孫へ渡す。
 
-Void の `Form` と `useForm` で、一覧の上のダイアログからの保存を 2026-11-03 に dev (Void 1.5.0) で組んで観測した結果は次のとおりで、このテンプレートの form の要件 (失敗の toast と入力の保持、client の検証、通知の数) を満たせない。scroll の行だけは、2026-12-02 に Void 1.12.2 の型を読んだ結果である。
+Void の `Form` と `useForm` で、一覧の上のダイアログからの保存を 2026-11-03 に dev (Void 1.5.0) で組んで観測した結果は次のとおりで、このテンプレートの form の要件 (失敗の toast と入力の保持、client の検証、通知の数) を満たせない。scroll の行だけは、2026-12-02 に読んだ Void 1.12.2 の docs と型による。
 
 | 要件                                    | `Form` + `useForm`                                                                                                                                                                                            | `useForm` + 素の `<form action={form.post}>` |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
 | 401・403・500 を toast に出し入力を残す | throw が `useActionState` から境界へ届き、全画面のエラーになって入力が消える (docs「Actions & Forms」の Validation Errors の "are thrown")                                                                    | 同じ                                         |
-| 保存のあと scroll を保つ                | 満たせる。2026-12-02 時点 (`@void/react` 1.12.2) の記録では、`useForm` の第 3 引数が `preserveScroll` を受けた (`dist/index.d.mts`)                                                                           | 同じ                                         |
+| 保存のあと scroll を保つ                | 満たせる。`useForm` の第 3 引数が `preserveScroll` を受け (`@void/react` 1.12.2 の `dist/index.d.mts`)、渡すと redirect のあとも scroll を保つ (Void docs「Actions & Forms」の Scroll after submission)       | 同じ                                         |
 | client の検証                           | 無い。`Form` が `onSubmit` を持ち、props から `Omit` されている                                                                                                                                               | `onSubmit` で自前に書ける                    |
 | 通知は 1 組 (ADR-0026)                  | `FieldError` の文言と、`Form` の `role="alert"` の同じ文言が 2 つ並ぶ。`ok: false` では "Action failed with 409 Conflict" の英語の alert が出る。送信中は form に `aria-busy="true"` が付く (ADR-0026 が却下) | alert は 1 つ                                |
 | ログインと登録                          | page の action が無く `ActionUrl` に無いので `useForm` に載らない。Void はサインインを client の `auth.signIn.email()` で示す (Void docs「Authentication」)                                                   | 同じ                                         |
@@ -126,7 +126,7 @@ mutation は `src/hooks/use-page-action.ts` の `usePageAction` を通し、TanS
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | Void が今のページの query を足すのに任せる                     | Void docs の Query parameters after submission の形。2026-12-02 に Void 1.12.2 の dev で、検証の失敗でダイアログが開いたまま欄にエラーが出た。Void が足した query は redirect に付かないので、閉じるはずのダイアログの key が行き先に残らない                    | **採用** |
 | hook の option でページの query を受け、action の URL に載せる | Void docs の Named Actions の形 (`POST /users/42?update&tab=profile`)。載せた query は action の URL に書いた query として相対の redirect に混ざり、閉じるはずのダイアログの key が残る。呼び出し側ごとに query を組み直し、渡し忘れは lint でも型でも止まらない | 却下     |
-| 条件を body で送り、action が redirect の URL を組む           | Void がページの query を足す (採用の行) ので、条件を body でも運ぶと同じ値を 2 か所で送ることになる。2026-11-02 に Void 1.4.0 の dev では、検証の失敗の描き直しで query が落ち、ダイアログが閉じてエラーも出なかった                                             | 却下     |
+| 条件を body で送り、action が redirect の URL を組む           | Void がページの query を足す (採用の行) ので、条件を body でも運ぶと同じ値を 2 か所で送ることになる                                                                                                                                                              | 却下     |
 | action が自分で検証し、`c.json({ errors }, 422)` を返す        | 2026-11-02 時点 (Void 1.4.0) の記録では、GET でない ok でない応答は commit されず throw されていた (ソースで確認)。`withValidator` を外すので、生成される body の型が `Record<string, unknown>` になり、client の型の検査が消える                                | 却下     |
 
 ### 検討した選択肢
@@ -148,7 +148,7 @@ mutation は `src/hooks/use-page-action.ts` の `usePageAction` を通し、TanS
 ## Consequences
 
 - `usePageAction` を通さずに `action()` を呼ぶと、`ok: false` が通知の無い失敗になり、throw は境界に届くか消える。lint で検出できないため、レビューで見る
-- テストを除くアプリのコードは、`void/pages-client` から型だけを import する (ADR-0048 の偽の router、`NavigationState` を読む部品、`src/lib/start-visit.ts`、`src/lib/visit-in-action.ts`)
+- `*.test.*` を除くコードは、`void/pages-client` から型だけを import する (ADR-0048 の偽の router、`NavigationState` を読む部品、`src/lib/start-visit.ts`、`src/lib/visit-in-action.ts`)
 - redirect の先のページの chunk が読めない送信は、`action()` が `TypeError` で reject し (2026-11-03 時点 (Void 1.5.0) の `submitAction` の記録、ADR-0049)、`run` は通信の失敗と見分けられずに toast に出す。server は書き込みを終えているので、`vite:preloadError` を受けた部品が action を持つページの path の文書を query なしで開き、toast は文書が替わるまでしか出ない。開くのは `useNavigation()` が `"submitting"` を描く送信 (form からの送信) だけで、`ActionButton` から `run` を先に呼ぶ送信では toast が残る (ADR-0049「chunk の読み込みの失敗」、ADR-0017「前提となる仕様」)
 - 401・403・500 も toast で伝わり、画面は差し替わらない。Error Boundary (ADR-0050) が `usePageAction` の送信から受けるのは `onSuccess` の throw だけになる。認証切れの 401 も画面を差し替えずに toast で伝え、入力を残す。ログインへ送ると入力が消える (ADR-0053)。画面ごと差し替えたい失敗を扱うときは、`run` の失敗の分岐に足す
 - Void がページの query を足すのは、今のページと同じ path の action へ送るときだけである。別のページの action へ送る画面を足すときは、検証の失敗の描き直しで query が落ちないかを dev で確かめる
