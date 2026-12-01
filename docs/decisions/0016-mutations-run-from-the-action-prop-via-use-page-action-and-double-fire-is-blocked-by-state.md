@@ -77,13 +77,13 @@ React の `<form action>` + `useFormStatus` と、Void の `Form` / `useForm` �
 
 Void の `Form` と `useForm` で、一覧の上のダイアログからの保存を 2026-11-03 に dev (Void 1.5.0) で組んで観測した結果は次のとおりで、このテンプレートの form の要件 (失敗の toast と入力の保持、client の検証、通知の数) を満たせない。scroll の行だけは、2026-12-02 に読んだ Void 1.12.2 の docs と型による。
 
-| 要件                                    | `Form` + `useForm`                                                                                                                                                                                            | `useForm` + 素の `<form action={form.post}>` |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| 401・403・500 を toast に出し入力を残す | throw が `useActionState` から境界へ届き、全画面のエラーになって入力が消える (docs「Actions & Forms」の Validation Errors の "are thrown")                                                                    | 同じ                                         |
-| 保存のあと scroll を保つ                | 満たせる。`useForm` の第 3 引数が `preserveScroll` を受け (`@void/react` 1.12.2 の `dist/index.d.mts`)、渡すと redirect のあとも scroll を保つ (Void docs「Actions & Forms」の Scroll after submission)       | 同じ                                         |
-| client の検証                           | 無い。`Form` が `onSubmit` を持ち、props から `Omit` されている                                                                                                                                               | `onSubmit` で自前に書ける                    |
-| 通知は 1 組 (ADR-0026)                  | `FieldError` の文言と、`Form` の `role="alert"` の同じ文言が 2 つ並ぶ。`ok: false` では "Action failed with 409 Conflict" の英語の alert が出る。送信中は form に `aria-busy="true"` が付く (ADR-0026 が却下) | alert は 1 つ                                |
-| ログインと登録                          | page の action が無く `ActionUrl` に無いので `useForm` に載らない。Void はサインインを client の `auth.signIn.email()` で示す (Void docs「Authentication」)                                                   | 同じ                                         |
+| 要件                                    | `Form` + `useForm`                                                                                                                                                                                               | `useForm` + 素の `<form action={form.post}>` |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| 401・403・500 を toast に出し入力を残す | throw が `useActionState` から境界へ届き、全画面のエラーになって入力が消える (docs「Actions & Forms」の Validation Errors の "are thrown")                                                                       | 同じ                                         |
+| 保存のあと scroll を保つ                | 満たせる。`useForm` の第 3 引数が `preserveScroll` を受け (`@void/react` 1.12.2 の `dist/index.d.mts`)、`true` を渡すと redirect のあとも scroll を保つ (Void docs「Actions & Forms」の Scroll after submission) | 同じ                                         |
+| client の検証                           | 無い。`Form` が `onSubmit` を持ち、props から `Omit` されている                                                                                                                                                  | `onSubmit` で自前に書ける                    |
+| 通知は 1 組 (ADR-0026)                  | `FieldError` の文言と、`Form` の `role="alert"` の同じ文言が 2 つ並ぶ。`ok: false` では "Action failed with 409 Conflict" の英語の alert が出る。送信中は form に `aria-busy="true"` が付く (ADR-0026 が却下)    | alert は 1 つ                                |
+| ログインと登録                          | page の action が無く `ActionUrl` に無いので `useForm` に載らない。Void はサインインを client の `auth.signIn.email()` で示す (Void docs「Authentication」)                                                      | 同じ                                         |
 
 部品が守る契約 (`action` の型、pending の a11y、二重発火、失敗、基盤への依存) は `docs/guides/react/updates.md`「Action 層の部品が守る契約」にある。
 
@@ -148,7 +148,7 @@ mutation は `src/hooks/use-page-action.ts` の `usePageAction` を通し、TanS
 ## Consequences
 
 - `usePageAction` を通さずに `action()` を呼ぶと、`ok: false` が通知の無い失敗になり、throw は境界に届くか消える。lint で検出できないため、レビューで見る
-- `*.test.*` を除くコードは、`void/pages-client` から型だけを import する (ADR-0048 の偽の router、`NavigationState` を読む部品、`src/lib/start-visit.ts`、`src/lib/visit-in-action.ts`)
+- `*.test.*` を除くコードは、`void/pages-client` から型だけを import する (例: ADR-0048 の偽の router、`NavigationState` を読む部品、`src/lib/start-visit.ts`、`src/lib/visit-in-action.ts`)
 - redirect の先のページの chunk が読めない送信は、`action()` が `TypeError` で reject し (2026-11-03 時点 (Void 1.5.0) の `submitAction` の記録、ADR-0049)、`run` は通信の失敗と見分けられずに toast に出す。server は書き込みを終えているので、`vite:preloadError` を受けた部品が action を持つページの path の文書を query なしで開き、toast は文書が替わるまでしか出ない。開くのは `useNavigation()` が `"submitting"` を描く送信 (form からの送信) だけで、`ActionButton` から `run` を先に呼ぶ送信では toast が残る (ADR-0049「chunk の読み込みの失敗」、ADR-0017「前提となる仕様」)
 - 401・403・500 も toast で伝わり、画面は差し替わらない。Error Boundary (ADR-0050) が `usePageAction` の送信から受けるのは `onSuccess` の throw だけになる。認証切れの 401 も画面を差し替えずに toast で伝え、入力を残す。ログインへ送ると入力が消える (ADR-0053)。画面ごと差し替えたい失敗を扱うときは、`run` の失敗の分岐に足す
 - Void がページの query を足すのは、今のページと同じ path の action へ送るときだけである。別のページの action へ送る画面を足すときは、検証の失敗の描き直しで query が落ちないかを dev で確かめる
