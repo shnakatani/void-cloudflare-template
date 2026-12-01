@@ -275,7 +275,7 @@ export const head = defineHead(() => ({ title: pageTitle("<ページ名>") }));
 - 1 ページに `<nav>` が複数あるときは、それぞれに区別できる名前を与える。見出しがあれば `aria-labelledby` で指し、無ければ `aria-label` を渡す。名前に「ナビゲーション」を含めない。ロールと重ねて読まれる。同じリンクの組を 2 か所に置くときは同じ名前にする ([APG「Landmark Regions」][] の Step 3: Label areas と Navigation)
 - 現在のページを指す項目に `aria-current="page"` を付ける。1 つのまとまりの中で current にするのは 1 つだけにする ([WAI-ARIA 1.2][] の `aria-current`)
 - 現在地の印は Void の `Link` が付ける。今のページを指す `Link` (`Link` を包む `ButtonLink` も) に `aria-current="page"` と `data-void-active` を付ける。比べ方と、印を手で付ける・外す形は [Void docs「Pages Routing」の Active links][] にある (手で渡した値が計算した値に勝つ)。2026-12-01 に Void 1.12.2 の dev の `/login` で、`/login` を指す `Link` と `ButtonLink` は SSR の HTML と hydration 後の DOM の両方で `aria-current="page"` を持ち、`/login?x=1` と `/login/` を指す `Link` は持たなかった
-- query だけが違うリンク (絞り込みのタブなど) を 1 つのまとまりに並べると、今の URL によっては 2 つ以上のリンクに印が付く。そのときは、上の docs の形で `aria-current` と `data-void-active` を今の URL に応じて渡し、印を 1 つにする
+- query だけが違うリンク (絞り込みのタブなど) を 1 つのまとまりに並べると、今の URL によっては 2 つ以上のリンクに印が付く。そのときは、印を外すリンクの `Link` に、今の URL に応じて `aria-current` と `data-void-active` を渡し、印を 1 つにする。外すときは 2 つとも `undefined` を渡す。docs は外す値を書いていない。2026-12-01 に react-dom 19.3.1 で、計算した値のあとに広げて描くと (Void 1.12.2 の `@void/react` の `runtime/link.tsx` の描き方)、`undefined` では 2 つとも消え、`false` では `aria-current="false"` と `data-void-active="false"` になり、`data-void-active` の属性が残った
 
 ### ダイアログの閉じる手段を残す
 
