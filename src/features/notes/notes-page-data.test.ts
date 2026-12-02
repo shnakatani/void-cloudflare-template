@@ -11,17 +11,15 @@ import { noteDialogKey, notesDocumentTitle, toNoteView } from "./notes-page-data
 import { NOTE } from "./schema.test-helpers";
 
 describe("toNoteView", () => {
-  it("日時を ISO の文字列にし、所有者の id を渡さない", () => {
-    const view = toNoteView(NOTE);
-    expect(view).toEqual({
+  it("所有者の id を渡さず、日時は Date のまま渡す", () => {
+    expect(toNoteView(NOTE)).toEqual({
       id: NOTE.id,
       title: NOTE.title,
       body: NOTE.body,
       dueDate: NOTE.dueDate,
-      createdAt: NOTE.createdAt.toISOString(),
-      updatedAt: NOTE.updatedAt.toISOString(),
+      createdAt: NOTE.createdAt,
+      updatedAt: NOTE.updatedAt,
     });
-    expect(new Date(view.createdAt).getTime()).toBe(NOTE.createdAt.getTime());
   });
 });
 

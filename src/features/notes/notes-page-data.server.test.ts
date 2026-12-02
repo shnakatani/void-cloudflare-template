@@ -24,7 +24,7 @@ describe("loadNotesPage", () => {
     const data = await loadNotesPage(testD1.db, USER_A, { q: "買い" });
     expect(data.q).toBe("買い");
     expect(data.notes?.map((note) => note.title)).toEqual(["買い物"]);
-    expect(typeof data.notes?.[0]?.createdAt).toBe("string");
+    expect(data.notes?.[0]?.createdAt).toBeInstanceOf(Date);
     expect(data.dialog).toEqual({ kind: "closed" });
   });
 
