@@ -10,6 +10,7 @@ axe の検査の置き場所と読み方、抑制の書き方、読み上げの�
 | ページは URL の変化で作り直さず、取得結果の入れ替わりはページの effect が loader の props の入れ替わりで通知し、直前に通知した条件と同じなら出さない | ADR-0027 |
 | a11y の自動検査は story を `error` でテーマごとに走らせ、`incomplete` はどちらの層でも合否に入れない                                                 | ADR-0028 |
 | Void の遷移は router の path の変化で検出し、新しいページの見出しへの focus と title の読み上げで伝える                                              | ADR-0049 |
+| 検索の条件は、打鍵が止まったときと Enter で URL に replace で書き、loader は読み込みの失敗と見つからない行を値で返す                                 | ADR-0057 |
 
 ## explanation
 
