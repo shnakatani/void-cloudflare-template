@@ -7,7 +7,7 @@ import {
   NOTE_EDIT_DIALOG_TITLE,
   NOTES_PAGE_TITLE,
 } from "./notes-page-constants";
-import { noteDialogKey, notesDocumentTitle, toNoteView } from "./notes-page-data";
+import { noteDialogKey, notesDocumentTitle, notesPageStatus, toNoteView } from "./notes-page-data";
 import { NOTE } from "./schema.test-helpers";
 
 describe("toNoteView", () => {
@@ -46,5 +46,23 @@ describe("ダイアログの key と title", () => {
     expect(notesDocumentTitle({ notes: null, dialog: { kind: "create" } })).toBe(
       pageTitle(NOTE_CREATE_DIALOG_TITLE),
     );
+  });
+});
+
+describe("notesPageStatus", () => {
+  const note = toNoteView(NOTE);
+
+  it.each([
+    ["閉じている", { kind: "closed" }, 200],
+    ["新規", { kind: "create" }, 200],
+    ["編集", { kind: "edit", note }, 200],
+    ["開く 1 件が無い", { kind: "edit-not-found", id: 1 }, 404],
+    ["開く 1 件を読めない", { kind: "edit-failed", id: 1 }, 500],
+  ] as const)("一覧を読めたとき、ダイアログが%sなら %i", (_label, dialog, status) => {
+    expect(notesPageStatus({ notes: [note], dialog })).toBe(status);
+  });
+
+  it("一覧を読めなければ、開く 1 件が無くても 500", () => {
+    expect(notesPageStatus({ notes: null, dialog: { kind: "edit-not-found", id: 1 } })).toBe(500);
   });
 });

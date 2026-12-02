@@ -53,14 +53,15 @@
 
 loader で起きたことごとに、返し方を次の表から選ぶ。仕組みは「loader の失敗が届く先」にある。
 
-| 起きたこと                                               | loader の書き方                                                                                                 | 画面                                                             |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| ページの対象そのものが無い (URL が指す行が無い)          | `return c.notFound()` (ADR-0050)                                                                                | 静的な `public/404.html`                                         |
-| ページは在り、その中の区画のデータ (一覧など) を読めない | throw せず、区画の値を失敗の値 (`null` など) で返し、server の `logger.error` に残す (ADR-0057)                 | ページを描き、区画に失敗の文言と再試行を出す                     |
-| ページは在り、その上で開く 1 件が無い、または読めない    | throw せず、「見つからない」と「読めない」を区別できる値で返す。読めないときは `logger.error` に残す (ADR-0057) | 区画 (一覧の上のダイアログなど) に、見つからないことか失敗を出す |
+| 起きたこと                                               | loader の書き方                                                                                                                                                              | 画面                                                             |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| ページの対象そのものが無い (URL が指す行が無い)          | `return c.notFound()` (ADR-0050)                                                                                                                                             | 静的な `public/404.html`                                         |
+| ページは在り、その中の区画のデータ (一覧など) を読めない | throw せず、区画の値を失敗の値 (`null` など) で返し、server の `logger.error` に残す。status は `c.status(500)` にする (ADR-0057)                                            | ページを描き、区画に失敗の文言と再試行を出す                     |
+| ページは在り、その上で開く 1 件が無い、または読めない    | throw せず、「見つからない」と「読めない」を区別できる値で返す。status は、無いときは `c.status(404)`、読めないときは `c.status(500)` にし、`logger.error` に残す (ADR-0057) | 区画 (一覧の上のダイアログなど) に、見つからないことか失敗を出す |
 
 - 区画の失敗を throw にしない。2026-11-02 時点 (Void 1.4.0) の記録では、ページごと静的な 500 になり、検索欄のような周りの要素も消えた (ADR-0057)
-- 失敗の値を返したら、「server のログに失敗を残す」の形で残す。応答は HTTP の 200 で届くので、ほかに気付く手掛かりが無い (ADR-0057)
+- 失敗の値を返したら、「server のログに失敗を残す」の形で残す
+- status は、値を返したあと `c.status()` で付け、props はそのまま返す。ページは同じ props で描かれ、client の遷移も同じ status と props を受ける ([Void docs「Response Status」][])。2026-12-03 に Void 1.12.2 の preview で測ると、500 と 404 にしても、文書の要求は静的なページに替わらず、client の遷移は文書を読み直さず、読み上げと focus も 200 のときと同じだった (ADR-0057)。status を決める処理は props から引く純粋な関数にし、境界のテストを置く
 - not found に `throw new HTTPException(404)` を使わない。合う error component の無いこのテンプレートでは、例外の応答がそのまま返る ([Void docs「Not Found & Errors」][] の HTTP exceptions)。2026-11-02 時点 (Void 1.4.0) の記録では、本文が message だけの text の 404 になり、`public/404.html` を通らなかった (ADR-0050)
 - loader の Props の型で、読めた値と失敗の値を区別できる形にする (一覧なら `readonly T[] | null`)。ページは型の分岐で失敗の区画を描く
 - loader が失敗の値を返した区画の見出しは、`StatusHeading` (`src/components/parts/status-heading.tsx`) で描く。遷移でページへ来たときの focus が、ページ名の `<h1>` でなく失敗の見出しへ移る (ADR-0057)
@@ -121,5 +122,6 @@ loader で起きたことごとに、返し方を次の表から選ぶ。仕組�
 [react.dev「hydrateRoot」]: https://react.dev/reference/react-dom/client/hydrateRoot#error-logging-in-production
 [Void docs「React navigation completion」]: https://github.com/voidzero-dev/void/blob/v1.12.2/docs/reference/api/pages.md
 [Void docs「Loaders & Props」]: https://github.com/voidzero-dev/void/blob/v1.5.0/docs/guide/pages-routing/loaders.md
+[Void docs「Response Status」]: https://github.com/voidzero-dev/void/blob/v1.12.2/docs/guide/pages-routing/loaders.md#response-status
 [Void docs「Resource Clients」]: https://github.com/voidzero-dev/void/blob/v1.5.0/docs/reference/api/resources.md
 [Void docs「Not Found & Errors」]: https://github.com/voidzero-dev/void/blob/v1.11.0/docs/guide/pages-routing/errors.md#http-exceptions
