@@ -1,7 +1,7 @@
 # ADR-0025: placeholder には例示だけを置き、色を専用トークンへ切る
 
 - Status: Accepted
-- Date: 2026-09-21
+- Date: 2026-12-03
 - 関連: ADR-0024 (トークンの値の決め方、`--muted-foreground` を下げた判断、実描画と axe による検算。検算は `::placeholder` には届かない) / ADR-0020 (乖離の記録先)
 
 ## Context
@@ -62,22 +62,27 @@ dark の比は入力欄が置かれる面で変わる。上表の dark 行は入
 W3C 自身の推奨値も面に依存する。WAI Forms Tutorial の `::placeholder { color: #767676 }` は "assuming the background of the element is white" と断りがあり、`#ffffff` 上 4.54 に対し `#f4f4f4` 上では 4.13 で割る。
 
 dark は帯に入る段が無い。`mist-400` は入力値との 3:1 を割る側 (2.35) で外れ、`mist-500` は 4.5:1 を割る側で外れる。
-**割る側を選んだ。** 入力値との区別が消えると、飛ばされるフィールドができるためである。**この選択は SC 1.4.3 への不適合を承知で採ったもので、正当化ではない。**
+palette の段には、dark で両方を満たす値が無い。light の `mist-500` も、combobox の popup (`--popover` に `--input/30` を `dark:` を付けずに重ねる) の中では 4.32 で 4.5:1 を割る (2026-12-03)。**段の間の、帯の中ほどの値を light と dark で別に置く。** ADR-0024「値は palette の段に乗せる」の例外で、段の規則が避ける「閾値を跨ぐ最小の値」にしないため、下端と上端のどちらからも離す。
+
+| モード | 値                                                       | 帯 (L)       | いちばん低い面の比                                        | 入力値との比 |
+| ------ | -------------------------------------------------------- | ------------ | --------------------------------------------------------- | ------------ |
+| light  | `oklch(52% 0.02 213.4)` (`mist-600` と `mist-500` の間)  | 47.7%〜55.1% | 5.13 (combobox の popup)                                  | 3.60         |
+| dark   | `oklch(64.5% 0.017 214)` (`mist-500` と `mist-400` の間) | 63.4%〜65.8% | 4.74 (`--popover`・`--card`・`--sidebar` に `--input/30`) | 3.13         |
+
+2026-12-03 に、`mist` の段の間を L・C・H の線形の補間で掃引し、`scripts/contrast/lib/contrast.ts` の `measurePair` と `vp run contrast` で測った (tailwindcss 4.3.5)。light の帯の上端は combobox の popup の 4.5:1、下端は入力値との 3:1 が決め、dark の帯の下端はダイアログの中の 4.5:1、上端は入力値との 3:1 が決める。
 
 Carbon が `$text-placeholder` を 2.55 (light の `--background` 相当) のまま置き、carbon-design-system/carbon#19553 で「placeholder はコントラスト要件の対象ではない」と述べて閉じているのは承知しているが、**これは Understanding 1.4.3 の Intent と正面から食い違うので根拠に使わない。** 参照するのは 3 分類の枠組みだけである。
-`--muted-foreground` と兼ねていた `mist-400` も dark では帯の外だったので、この決定は外れる側を入れ替えたものである。
-
-light と dark で同じ `mist-500` になる。
 
 ### 検討した選択肢
 
-| 案                                             | 入力値との 3:1   | 背景との 4.5:1  | 採否 |
-| ---------------------------------------------- | ---------------- | --------------- | ---- |
-| **例示専用に `--placeholder` を切る**          | light dark とも  | light のみ      | 採用 |
-| `--muted-foreground` と兼ねたまま              | light で失う     | light dark とも | 却下 |
-| dark だけ `mist-400` へ寄せて 4.5:1 を満たす   | dark で失う      | light dark とも | 却下 |
-| placeholder をやめ `FieldDescription` へ寄せる | —                | —               | 却下 |
-| 色に加えイタリックで区別する                   | 色以外の手がかり | 濃くできる      | 却下 |
+| 案                                                 | 入力値との 3:1   | 背景との 4.5:1                                                             | 採否 |
+| -------------------------------------------------- | ---------------- | -------------------------------------------------------------------------- | ---- |
+| **例示専用に `--placeholder` を切る**              | light dark とも  | light dark とも (段の間の値)                                               | 採用 |
+| 段に乗せたまま、dark は `mist-500` で 4.5:1 を割る | light dark とも  | light のみ (2026-12-03 の測定では、light も combobox の popup の中で 4.32) | 却下 |
+| `--muted-foreground` と兼ねたまま                  | light で失う     | light dark とも                                                            | 却下 |
+| dark だけ `mist-400` へ寄せて 4.5:1 を満たす       | dark で失う      | light dark とも                                                            | 却下 |
+| placeholder をやめ `FieldDescription` へ寄せる     | —                | —                                                                          | 却下 |
+| 色に加えイタリックで区別する                       | 色以外の手がかり | 濃くできる                                                                 | 却下 |
 
 - `--muted-foreground` と兼ねる案は、`--muted` の上の 4.5:1 と例示の区別を 1 つのトークンに同居させられない。上表のとおり light で両立する段が `mist-500` と `mist-600` に割れる
 - dark を `mist-400` にすると placeholder が入力値とほぼ同じ明るさになり、入力済みと誤認する経路が開く。低コントラストより重い
@@ -87,13 +92,13 @@ light と dark で同じ `mist-500` になる。
 ## Consequences
 
 - **この色を見る検査は無い。`vp test run` が緑でも `--placeholder` の値について何も言っていない。** 動かすときの見比べ方は `docs/guides/styling-and-tokens.md`「比を測る」にある
-- light の `mist-500` は帯の下端から 0.11 しか離れていない。`--background` か `--foreground` が動くと外れる
-- dark は SC 1.4.3 の 4.5:1 を満たさない。入力欄の面 (`bg-input/30` 込み) で、ページ直下なら 3.93、ダイアログの中なら 3.35。placeholder へ書式や指示を書くと、そのまま不適合になる
+- 値は light と dark で別に置き、どちらも帯の中ほどにある。`--background`・`--foreground`・`--popover`・`--card`・`--sidebar`・`--input` のどれかを動かしたら、帯を測り直す
+- dark の帯は 63.4%〜65.8% と狭く、入力値との 3:1 の余裕は 0.13 である
 - 消費者は `src/components/ui/input.tsx` と `src/components/ui/textarea.tsx` の `example-placeholder`。registry からの乖離として ADR-0020 の許容リストが行を持つ
 - `--placeholder` は `@theme inline` へ通していない。当て方は `docs/guides/styling-and-tokens.md`「placeholder の色を当てる」にある
 - **消費側からの上書きが決定的でない。** `cn` が `@utility` で作った class を知らなかったためで (2026-09-21、`cn` 0.2.6)、詳細は `docs/guides/styling-and-tokens.md`「placeholder の色を当てる」にある。registry の `placeholder:text-muted-foreground` なら、同じ版の `cn` は確実に落としていた。2026-09-21 時点で上書きしている消費側は無い。`grep -rn 'placeholder:text-' src/ --include='*.tsx'` が返すのは `select.tsx` の `data-placeholder:text-muted-foreground` 1 件だけで、これは `Input` / `Textarea` の口ではない
 - placeholder を足すときは 2 つを確かめる。(1) 例示か (ラベルの代わりでも、書式や条件の説明でもないか)。(2) ラベルが名指していない情報を足していないか。確かめ方は `docs/guides/forms-and-inputs.md`「placeholder を足す」にある
-- 2026-09-21 時点で、ラベルが名指していない情報を足しているのは `input-group.stories.tsx` の `placeholder="name@example.com"` (差出人ラベルが形式を名指していない) と `placeholder="0"` (数値のみという構成を伝える) の 2 件。どちらも story のカタログで、dark の比は表の dark 行と同じ 3.93 になる。残る 11 種はラベルの言い換えか値の例示で、情報を足さない
+- 2026-09-21 時点で、ラベルが名指していない情報を足しているのは `input-group.stories.tsx` の `placeholder="name@example.com"` (差出人ラベルが形式を名指していない) と `placeholder="0"` (数値のみという構成を伝える) の 2 件。どちらも story のカタログである。残る 11 種はラベルの言い換えか値の例示で、情報を足さない
 - 再評価の条件は、w3c/wcag#4343 が閉じるか、axe が `::placeholder` を読むようになったとき
 
 ## 出典
