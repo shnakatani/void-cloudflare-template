@@ -56,7 +56,7 @@ ADR を書き換えたとき、`Superseded` や `Deprecated` にしたとき、�
 ### AGENTS.md を書く
 
 - AGENTS.md に書く規範は、rules と同じく本体 (ガイドか ADR) の写しにする。Claude Code のツール・skill・MCP の使い方だけを決める規範は除く (ADR-0001)
-- `CLAUDE.md` は `AGENTS.md` への symlink なので、編集は `AGENTS.md` に対して行う
+- `CLAUDE.md` は `@AGENTS.md` の import の 1 行だけを持つ。規範は `AGENTS.md` に書き、`CLAUDE.md` には足さない。Claude Code は import した `AGENTS.md` を `CLAUDE.md` と一緒に読み込む。ほかのエージェントは `AGENTS.md` を読む (ADR-0003)
 - 手書きの行は 50 行以下を目標、100 行を上限にする。超えそうなら、ファイルを読む場面の規範を `paths` 付きの rules へ分け、Bash で打つだけの操作の規範の写しは AGENTS.md に残す。AGENTS.md は毎セッション全文が読み込まれる (ADR-0003)
 - コミットの書式やブランチの運用のような運用規約は、テンプレート由来のものを置かず、利用する側が自分のものを足す
 - AGENTS.md の行数の上限は手書きの行だけで数え、ツールが書き戻すマーカー区間 (`<!--VITE PLUS START-->` 〜 `END` など) は数えない。区間の中身はツールが次の更新で書き戻すので削れず、数えると守れない上限になる
