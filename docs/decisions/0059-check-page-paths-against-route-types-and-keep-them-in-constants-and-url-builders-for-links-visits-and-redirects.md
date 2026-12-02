@@ -32,6 +32,7 @@
 - path の定数は、URL を組む関数と別のモジュールに置く。定数のモジュールは、ほかの path の定数と型のほかを import しない。URL を組む関数と守る path の一覧は、その定数を import する。認証の画面の path は `src/features/auth/access.ts` の `HOME_PATH`・`LOGIN_PATH`・`SIGNUP_PATH` が持つ
 - query を持つ URL は、query の名前と値の組み方を持つ関数で、`routeUrl(<定数>, { query })` を呼んで組み、`RouteUrl` (`void/routes`) を返す。呼び出し側で `?` と `&` を連結せず、`encodeURIComponent` で値を符号化しない。値を持たない query の名前は空の文字列を渡し、URL は `?<名前>=` になる
 - `router.visit` にも `routeUrl()` の文字列を渡し、行き先の object (`RouteDestination`) は渡さない。`Link` の `href` は文字列しか受けないので、`Link` と `router.visit` に同じ値を渡せる形にそろえる。遷移を包む関数 (`startVisit`・`visitInAction`) は行き先を `Href` で受ける
+- `requireAuth(c, { throwRedirect })` の `throwRedirect` は `string` を受け、typedRoutes が検査しない (Void 1.12.2 の `dist/index-*.d.mts`)。path の定数を渡し、行き先は定数の `satisfies RoutePath` で守る
 - `c.redirect` にも定数か関数の値をそのまま渡し、`new URL()` で包まない。Void の docs「Type Safety」の `c.redirect` の形で、typedRoutes が行き先を検査する。`URL` の値は検査されない。named action の要求の相対の redirect は、action の URL に書いた query を行き先に残す。ページの query は action の URL に書かない (ADR-0016) ので、行き先は渡した値のままになる (`docs/guides/auth.md`「redirect の行き先に残る query」)
 - 汎用の部品と `src/lib/` のテストと story で行き先を渡すときも、テンプレートに在る、サンプルでない path (`/`・`/login`・`/signup`) を使う。サンプルの path を使うと、サンプルを消したときに型検査で落ちる。docs が route に無い URL に示す `as Href` は、lint の `typescript/consistent-type-assertions` が止める
 

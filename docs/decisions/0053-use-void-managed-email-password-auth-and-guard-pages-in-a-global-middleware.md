@@ -31,7 +31,7 @@ Void は Better Auth を管理して持つ。`void/auth` から import するか
 
 別の origin から資格情報つきで送る要求のうち、simple request でないものの前に、ブラウザは CORS の preflight (`OPTIONS`) を送る。preflight は資格情報を付けずに送られる (Fetch Standard の「HTTP responses」: "For a CORS-preflight request, request's credentials mode is always "same-origin", i.e., it excludes credentials")。応答が ok status (200-299) でなければ preflight は失敗し、本来の要求は送られない (Fetch Standard の「CORS-preflight fetch」)。2026-11-03 時点 (Hono 4.13.14 の `src/middleware/cors/index.ts`) の記録では、Hono の `cors` は `OPTIONS` の要求に `next()` を呼ばずに 204 を返していた。Void の docs は `cors` を global の middleware (`middleware/01.cors.ts`) に置く例 (docs「Hono」の Built-in Middleware) と、route の handler に渡す例 (docs「Server Routing」の Per-route middleware) を書く。2026-11-03 時点 (Void 1.5.0 の `dist/index.mjs` の route を張る処理) の記録では、route のファイルは `OPTIONS` も export でき、method を export したファイルは export した method の要求だけを受けていた。method を 1 つも export しないファイルは、default export がすべての method を受けていた。
 
-middleware の `c.redirect()` は、渡した location に要求の query を足さない (Void の docs「Redirects」: "It sends the location you provide without adding the request query.")。middleware は判定が返す path をそのまま `c.redirect` に渡す (ADR-0059)。
+middleware の `c.redirect()` は、渡した location に要求の query を足さない (Void の docs「Redirects」: "It sends the location you provide without adding the request query.")。`guest-only` の path の redirect は、判定が返す path をそのまま `c.redirect` に渡す (ADR-0059)。守る path の `requireAuth(c, { throwRedirect })` も、2026-12-02 時点 (Void 1.12.2) の記録では、渡した path で `c.redirect` を呼んで応答を作っていた (`dist/auth-*.mjs` の `requireAuth`)。
 
 ## Decision
 
@@ -98,6 +98,7 @@ middleware の `c.redirect()` は、渡した location に要求の query を足
 - Fetch Standard の「HTTP responses」(`Access-Control-Allow-Credentials` の注記) と「CORS-preflight fetch」(2026-11-03 に読んだ): https://fetch.spec.whatwg.org/#http-responses、https://fetch.spec.whatwg.org/#cors-preflight-fetch
 - Hono 4.13.14 の `cors`: https://github.com/honojs/hono/blob/v4.13.14/src/middleware/cors/index.ts
 - Void の docs「Edge Prerendering」: `node_modules/void/docs/guide/edge/prerendering.md`
+- Void 1.12.2 の package (`void@1.12.2`) の `dist/auth-*.mjs` (`requireAuth`)
 - Void 1.5.0 の package (`void@1.5.0`) の `dist/`: `auth-*.mjs`、`runtime/routing.mjs`、`better-auth-shared-*.mjs`、`protocol-*.mjs`、`index.mjs`、`prerender-render-*.mjs`、`pages/client.mjs`。`@void/react@1.5.0` の `dist/`: `index.mjs`、`runtime/pages-client.mjs`
 - Better Auth の docs「Rate Limit」(Storage): https://www.better-auth.com/docs/concepts/rate-limit
 - better-auth 1.7.27 の `packages/better-auth/src/api/routes/sign-in.ts` (`signInEmail` が誤ったパスワードで `INVALID_EMAIL_OR_PASSWORD` の `UNAUTHORIZED` を throw する。2026-11-24 に読んだ): https://github.com/better-auth/better-auth/blob/v1.7.27/packages/better-auth/src/api/routes/sign-in.ts
