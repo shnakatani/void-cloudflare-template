@@ -12,7 +12,7 @@ D1 の schema・migration・query を変える手順と、D1 の上限に収め�
 | query は Miniflare の D1 で試し、保護したページの経路は preview を HTTP で叩いて試す                                                            | ADR-0054 |
 | ドメインの schema と query と画面の部品は features に置き、server のファイルは薄く保ち、client から server のファイルの import を lint で止める | ADR-0055 |
 | D1 の read replication は void.config.ts の database.readReplication で切る                                                                     | ADR-0067 |
-| アプリの table は auth の user へ ON DELETE CASCADE の外部キーで張り、CASCADE で指される table を作り直す migration は当てない                  | ADR-0069 |
+| アプリの table は auth の user へ ON DELETE CASCADE の外部キーで張り、外部キーで指される table を作り直す migration は当てない                  | ADR-0069 |
 
 ## how-to
 
@@ -20,30 +20,37 @@ D1 の schema・migration・query を変える手順と、D1 の上限に収め�
 
 1. `db/schema.ts` にアプリの table を書く。列の helper は `void/schema-d1`、`sql` は `void/db` から import する ([Void docs「Database」][] の Schema Definition)。auth の table は書かない。Void が migration に足す ([Void docs「Authentication」の Database and Migrations][]、ADR-0052)。auth の user を指す列は、`@auth-schema` の `userTable.id` へ `onDelete: "cascade"` で外部キーを張る (ADR-0069)
 2. `vp exec void db generate` を打つ。`db/migrations/` に `.sql` が 1 本と、`meta/` の snapshot と journal ができる。2026-11-02 時点 (Void 1.4.0) の記録では、`--name` は渡せなかった (`` `void db generate` does not support --name. `` で止まった)
-3. 生成された `.sql` を読む。意図しない `DROP` や、作り直しになる `ALTER` が無いかを見る。`DROP TABLE` があれば「table を作り直す migration を扱う」に従う
+3. 生成された `.sql` を読む。[Void docs「void db generate」][] は、作り直しと外部キーの振る舞いを読むよう書く。作り直し (`__new_<table>` への写しと `DROP TABLE`) があれば「table を作り直す migration を扱う」に、既存の table に外部キーの列を足す `ALTER TABLE … ADD … REFERENCES` があれば「外部キーの列を足す」に従う
 4. `db/migrations/` を丸ごと commit する。`meta/` も deploy が schema と比べるので要る ([Void docs「Database」][] の Hand-written migrations)
 5. 読み出しのスキーマを持つ table なら、型テストを `src/features/<domain>/<domain>.test-d.ts` に書く (ADR-0034)
 
-- 生成した migration を手で書き換えない。例外は、Void の docs が SQL のファイルに足すよう示す `-- void:allow-destructive` の 1 行だけである (「table を作り直す migration を扱う」)。commit する前に直したくなったら、`db/migrations/` を HEAD に戻し (`git restore db/migrations` と、新しいファイルを消す `git clean -f db/migrations`)、schema を直して生成し直す
+- 生成した migration を手で書き換えない。例外は 2 つだけで、どちらも ADR-0069 が決める。作り直しの migration に足す `-- void:allow-destructive` の 1 行 (「table を作り直す migration を扱う」) と、外部キーの列を足す `ALTER TABLE` に足す `ON DELETE` の句 (「外部キーの列を足す」) である。commit する前に直したくなったら、`db/migrations/` を HEAD に戻し (`git restore db/migrations` と、新しいファイルを消す `git clean -f db/migrations`)、schema を直して生成し直す
 - 生成し忘れは `scripts/checks/integrity/db-migrations.test.ts` が落とす (`vp test run --project checks-integrity`)。落ちたら生成された差分を読んで commit する
 - 2026-11-02 時点 (Void 1.4.0) の記録では、dev server は次の起動で未適用の migration を当て、`vp preview` は migration を当てなかった (ADR-0052)
 
 ### table を作り直す migration を扱う
 
-drizzle-kit は、SQLite で列の既定値や制約を変えると、table を作り直す migration (新しい table への写し、`DROP TABLE`、改名) を生成する。Void は `DROP TABLE` を含む migration を、SQL のファイルに `-- void:allow-destructive` の行が無いと当てない ([Void docs「void db migrate」][])。止まったときのエラー文はこの行を足すよう促すが、足す前に作り直す table を見る。D1 は `ON DELETE CASCADE` で指される table を作り直すと、子の行を消す (ADR-0069)。
+drizzle-kit は、SQLite で列の既定値や制約を変えると、table を作り直す migration (`__new_<table>` への写し、`DROP TABLE`、改名) を生成する。Void は `DROP TABLE` を含む migration を、SQL のファイルに `-- void:allow-destructive` の行が無いと当てない ([Void docs「void db migrate」][])。止まったときのエラー文はこの行を足すよう促すが、足す前に次を通す。Cloudflare の docs は、作り直しを写しの DB で試し、子の行の数を確かめるよう書く ([Cloudflare docs「Define foreign keys」][])。
 
-| 作り直す table                                                                                  | 扱い                                                                                                                                                |
-| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ほかの table から `ON DELETE CASCADE` で指される table (auth の `user`、子を持つアプリの table) | 行を足さず、当てない。出どころごとに下の表の手を打つ。`user` を作り直すと、session と account (password の hash) が消え、全員がログインできなくなる |
-| どの table からも指されない table                                                               | `-- void:allow-destructive` を 1 行足して当ててよい。ほかの行は書き換えない                                                                         |
+1. 作り直す table を、ほかの table が外部キーで指していないかを ``grep -n 'REFERENCES `<table>`' db/migrations/*.sql`` で見る。指していたら行を足さず、当てない。D1 は作り直しで、`ON DELETE CASCADE` の子の行を消し、`SET NULL` の子の列を NULL にし、`NO ACTION` の子があれば migration を失敗させる (ADR-0069)。auth の `user` は session と account から CASCADE で指されているので、作り直すと全員がログインできなくなる
+2. 指していなければ、手元の D1 で試す。`vp exec void db seed --yes` で見本の行を入れ、`vp exec void db execute "select count(*) from <table>"` で行を数える。`-- void:allow-destructive` を SQL のファイルの 1 行目に足し、`vp exec void db migrate` で当てて数え直す。数が変わらなければ commit する
+3. 指されている table の作り直しが出たら、出どころごとに次の手を打つ
 
-| 作り直しの出どころ                      | 打つ手                                                                                                                                                                 |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `db/schema.ts` の変更                   | `db/migrations/` を戻し (「schema を変える」)、作り直しにならない変え方 (列を足すだけにする、など) で生成し直す                                                        |
-| ルートの `auth.ts` の変更               | `db/migrations/` を戻し、その設定の変更を見送るか、作り直しにならない設定に替える                                                                                      |
-| Better Auth・Void・drizzle-kit を上げた | 上げることを見送る。migration を戻しても、deploy と `db-migrations.test.ts` が schema と migration のずれで止める (`docs/guides/deployment.md`「schema を変えて出す」) |
+| 作り直しの出どころ                      | 打つ手                                                                                                                                                                                                                                                  |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `db/schema.ts` の変更                   | `db/migrations/` を戻し (「schema を変える」)、作り直しにならない変え方 (列を足すだけにする、など) で生成し直す                                                                                                                                         |
+| ルートの `auth.ts` の変更               | `db/migrations/` を戻し、その設定の変更を見送るか、作り直しにならない設定に替える                                                                                                                                                                       |
+| Better Auth・Void・drizzle-kit を上げた | 上げることを見送り、Void の issue に報告する。migration を戻しても、deploy と `db-migrations.test.ts` が schema と migration のずれで止める (`docs/guides/deployment.md`「schema を変えて出す」)。次に上げるときも、生成した migration を同じ手順で読む |
 
-- 当ててしまったら、deploy が出した bookmark で `vp exec void db restore --bookmark <bookmark>` を打つ ([Void docs「void db restore」][])
+- 当ててしまったら、`docs/guides/deployment.md`「schema を変えて出す」の戻し方に従う
+
+### 外部キーの列を足す
+
+既存の table に外部キーの列を足すと、drizzle-kit 0.31.11 は `ALTER TABLE … ADD … REFERENCES <table>(<列>)` を生成し、schema に書いた `ON DELETE` の句を落とす (`drizzle-team/drizzle-orm#5619`、2026-12-02 時点で open)。句が落ちた列は D1 で `NO ACTION` になり、auth の user を指す列なら user の削除が `FOREIGN KEY constraint failed` で失敗する (2026-12-02 に Void 1.12.2 の `void db generate` と Miniflare の D1 で確かめた)。snapshot の側は句を持つので、`db-migrations.test.ts` と deploy の検査は落ちない。
+
+1. 生成された `ALTER TABLE … ADD` の行に、schema に書いた `ON DELETE` の句があるかを見る
+2. 無ければ、その行の `REFERENCES <table>(<列>)` の後ろに schema と同じ句 (`ON DELETE cascade`) を足す。SQL を snapshot に合わせる直しになる
+3. 「テストで D1 を使う」の、user を消すと行も消えるテストで、当てた migration の振る舞いを確かめる
 
 ### auth の設定を変える
 
@@ -140,6 +147,7 @@ it("別のユーザーの行を返さない", async () => {
 ```
 
 - auth の user を指す行を入れるテストは、先に `insertTestUsers(d1, [<user の id>])` (`src/test/app/d1.ts`) で user の行を入れる。D1 は外部キーを検査するので、入れないと `FOREIGN KEY constraint failed` で落ちる (ADR-0069)
+- auth の user を指す table には、user を消すとその行も消えることのテストを置く。テストは本物の migration を当てた D1 で走るので、`ON DELETE` の句が落ちた migration を落とす。`db-migrations.test.ts` と deploy の検査は snapshot を比べるだけで、句の落ちを捕まえない (ADR-0069)
 - `createTestD1()` は呼ぶたびに空の D1 を Miniflare で作り、`db/migrations/` を journal の順に当てる。auth の table も入る。workerd を起動するので、テストごとに `dispose()` で止める
 - テストの `db` は schema と casing を持たない。アプリの `db` と同じ書き方の query だけが、テストで同じに動く (「`db.query.*` と casing に頼らない理由」)
 - tsconfig の `paths` を変えたあとに module の解決がおかしくなったら、`node_modules/.vitest-cache` を消してから打ち直す。2026-11-02 に Vitest 5.0.5 で、module の cache が前の解決を返し、`paths` を戻しても失敗が続いた
@@ -247,7 +255,7 @@ D1 で部分一致を組む形は 3 つある。2026-11-03 に Cloudflare docs �
 
 ## 出典
 
-本文の出典の名前がリンクになっている。名前と URL の対応は、この節のソースにあるリンクの定義が持つ。Void docs はリンクごとに版 (v1.5.0・v1.11.0・v1.12.0・v1.12.2 のどれか) を固定して指す。SQLite docs の引用は 2026-11-02 に (「Query Planning」と「FTS5」は 2026-11-03 に)、Cloudflare docs の値・引用・手順は 2026-11-03 に、Better Auth docs は 2026-11-04 に原文と照らした。Void のテストも v1.5.0 に固定した版を指す。
+本文の出典の名前がリンクになっている。名前と URL の対応は、この節のソースにあるリンクの定義が持つ。Void docs はリンクごとに版 (v1.5.0・v1.11.0・v1.12.0・v1.12.2 のどれか) を固定して指す。SQLite docs の引用は 2026-11-02 に (「Query Planning」と「FTS5」は 2026-11-03 に)、Cloudflare docs の値・引用・手順は 2026-11-03 に (「Define foreign keys」は 2026-12-02 に)、Better Auth docs は 2026-11-04 に原文と照らした。Void のテストも v1.5.0 に固定した版を指す。
 
 [Void docs「Database」]: https://github.com/voidzero-dev/void/blob/v1.5.0/docs/guide/database.md
 [Void docs「Database」の Seeding]: https://github.com/voidzero-dev/void/blob/v1.11.0/docs/guide/database.md#seeding
@@ -255,13 +263,14 @@ D1 で部分一致を組む形は 3 つある。2026-11-03 に Cloudflare docs �
 [Void docs「Authentication」の Database and Migrations]: https://github.com/voidzero-dev/void/blob/v1.11.0/docs/guide/auth.md#database-and-migrations
 [Void docs「void db reset」]: https://github.com/voidzero-dev/void/blob/v1.5.0/docs/reference/cli/database.md
 [Void docs「void db execute」]: https://github.com/voidzero-dev/void/blob/v1.12.0/docs/reference/cli/database.md#void-db-execute
+[Void docs「void db generate」]: https://github.com/voidzero-dev/void/blob/v1.12.2/docs/reference/cli/database.md#void-db-generate
 [Void docs「void db migrate」]: https://github.com/voidzero-dev/void/blob/v1.12.2/docs/reference/cli/database.md#void-db-migrate
-[Void docs「void db restore」]: https://github.com/voidzero-dev/void/blob/v1.12.2/docs/reference/cli/database.md#void-db-restore
 [SQLite docs「SQL Language Expressions」]: https://www.sqlite.org/lang_expr.html#like
 [SQLite docs「Query Planning」]: https://www.sqlite.org/queryplanner.html
 [SQLite docs「FTS5」]: https://www.sqlite.org/fts5.html#the_trigram_tokenizer
 [Void docs「D1 (SQLite)」の Read replication]: https://github.com/voidzero-dev/void/blob/v1.11.0/docs/guide/database/d1.md#read-replication
 [Void docs「D1 (SQLite)」]: https://github.com/voidzero-dev/void/blob/v1.5.0/docs/guide/database/d1.md
+[Cloudflare docs「Define foreign keys」]: https://developers.cloudflare.com/d1/sql-api/foreign-keys/
 [Cloudflare docs「D1 Limits」]: https://developers.cloudflare.com/d1/platform/limits/
 [Cloudflare docs「D1 Database」]: https://developers.cloudflare.com/d1/worker-api/d1-database/#batch
 [Cloudflare docs「Use indexes」]: https://developers.cloudflare.com/d1/best-practices/use-indexes/

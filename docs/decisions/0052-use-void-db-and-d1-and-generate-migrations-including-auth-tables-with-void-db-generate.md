@@ -34,7 +34,7 @@ Void は D1 と drizzle を組み込んで持つ。仕組みは次のとおり�
 
 ## Decision
 
-**アプリの table は `db/schema.ts` に `void/schema-d1` で書き、`void/db` の `db` で読み書きする。migration は `vp exec void db generate` が auth の table ごと `db/migrations/` に生成したものを読んで commit し、手で書き換えない。**
+**アプリの table は `db/schema.ts` に `void/schema-d1` で書き、`void/db` の `db` で読み書きする。migration は `vp exec void db generate` が auth の table ごと `db/migrations/` に生成したものを読んで commit し、手で書き換えない。手で足してよいのは、ADR-0069 が決める 2 つの書き足し (`-- void:allow-destructive` の行と、外部キーの列の `ON DELETE` の句) だけにする。**
 
 - auth の table は `db/schema.ts` に重ねて書かない。Void が migration に足す
 - `scripts/checks/integrity/db-migrations.test.ts` が `void db generate` を打ち直し、`db/migrations` に差分が出ないことを確かめる。schema を変えて生成し忘れたときも、ルートの `auth.ts` を変えて生成し忘れたときも落ちる (2026-11-02 に、schema への table の追加と `user.additionalFields` の追加の 2 通りで落ちることを確かめた)
