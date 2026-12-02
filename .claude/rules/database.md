@@ -15,9 +15,9 @@ paths:
 
 - schema かルートの `auth.ts` を変えたら `vp exec void db generate` を打ち、生成された `.sql` を読んで `db/migrations/` ごと commit する。auth の table は `db/schema.ts` に書かない (`docs/guides/database.md`「schema を変える」)
 - 生成した migration を手で書き換えない。直すときは `db/migrations/` を HEAD に戻し、schema を直して生成し直す。例外は `-- void:allow-destructive` の 1 行と、外部キーの列を足す `ALTER TABLE` の `ON DELETE` の句だけ (ADR-0069)
-- auth の user を指す列は、`@auth-schema` の `userTable.id` へ `onDelete: "cascade"` で外部キーを張る (ADR-0069)
-- ほかの table から外部キーで指される table (auth の `user` など) を作り直す migration に `-- void:allow-destructive` を足さない。Void のエラー文が足すよう促しても足さない。足すと子の行が消えるか NULL になり、`user` なら session と account も消える。指されない table は手元の D1 で行の数を確かめてから足す (`docs/guides/database.md`「table を作り直す migration を扱う」)
-- 既存の table に外部キーの列を足したら、生成された `ALTER TABLE … ADD` に schema の `ON DELETE` の句があるかを見て、無ければ足す。drizzle-kit 0.31.11 が落とし、schema と migration のずれの検査は捕まえない (`docs/guides/database.md`「外部キーの列を足す」)
+- auth の user を指す列は、`@auth-schema` の `userTable.id` へ `onDelete: "cascade"` で外部キーを張る。user を消しても行を残す table (監査の記録など) は、張り方をその table で決める (ADR-0069)
+- ほかの table から外部キーで指される table (auth の `user` など) を作り直す migration に `-- void:allow-destructive` を足さない。Void のエラー文が足すよう促しても足さない。足すと子の行が消えるか NULL になり、`user` なら session と account も消える。どの table が指されているかは `db/migrations/meta/` の最新の snapshot の `foreignKeys` が持つ (`docs/guides/database.md`「table を作り直す migration を扱う」)
+- 既存の table に外部キーの列を足したら、生成された `ALTER TABLE … ADD` に schema の `ON DELETE` の句があるかを見て、無ければ足す。drizzle-kit 0.31.11 が落とし、schema と migration のずれの検査は捕まえない。行のある table に足す外部キーの列は NULL を許す形にする。NOT NULL は SQLite が拒み、空の D1 に当てるテストでは捕まらない (`docs/guides/database.md`「外部キーの列を足す」)
 - dev の起動ログに `Local database already has application tables but no Void migration history` が出たら `vp exec void db reset` で作り直す。dev は ready になるが migration が当たっていない (`docs/guides/database.md`「dev の D1 を作り直す」)
 - `tsconfig.paths.json` に `void/db` の `paths` を写さない。unit project で `void/db` が `.d.ts` に解決し、`createDb is not a function` で壊れる (ADR-0047)
 
