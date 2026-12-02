@@ -17,7 +17,7 @@ vi.mock(import("@/lib/pending-display"));
 
 type Item = { readonly id: string };
 
-const LIST_URL = "/items?q=x";
+const LIST_URL = "/?q=x";
 
 function openerOf(id: string) {
   return `item-${id}`;
@@ -43,7 +43,7 @@ async function renderQueryDialog(initial: HarnessProps) {
       <VoidRouterProvider router={router}>
         <h1>一覧</h1>
         {["a", "b"].map((id) => (
-          <a key={id} href={`/items?edit=${id}`} {...dialogOpenerProps(openerOf(id))}>
+          <a key={id} href={`/?edit=${id}`} {...dialogOpenerProps(openerOf(id))}>
             {id} を編集
           </a>
         ))}

@@ -1,4 +1,5 @@
 import type { VisitOptions, VoidRouter } from "void/pages-client";
+import type { Href } from "void/routes";
 
 import { documentLoadFor, loadDocument } from "./chunk-load-error";
 
@@ -13,7 +14,7 @@ import { documentLoadFor, loadDocument } from "./chunk-load-error";
  */
 export async function visitInAction(
   router: Pick<VoidRouter, "visit">,
-  url: string,
+  url: Href,
   options?: Omit<VisitOptions, "resolveOn">,
 ): Promise<void> {
   try {

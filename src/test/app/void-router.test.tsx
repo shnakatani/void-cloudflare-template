@@ -45,11 +45,11 @@ describe("VoidRouterProvider", () => {
     const router = createFakeRouter("/");
     const screen = await render(
       <VoidRouterProvider router={router}>
-        <Link href="/notes">ノート</Link>
+        <Link href="/signup">アカウントを作る</Link>
       </VoidRouterProvider>,
     );
-    await screen.getByRole("link", { name: "ノート" }).click();
-    await expect.poll(() => router.visits.map((v) => v.url)).toEqual(["/notes"]);
+    await screen.getByRole("link", { name: "アカウントを作る" }).click();
+    await expect.poll(() => router.visits.map((v) => v.url)).toEqual(["/signup"]);
   });
 
   it("navigation を渡すと useNavigation がその状態を返す", async () => {

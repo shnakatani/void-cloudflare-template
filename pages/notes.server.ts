@@ -26,8 +26,8 @@ export const head = defineHead<Props>((_c, props) => ({ title: notesDocumentTitl
  * (Void docs「Actions & Forms」の Query parameters after submission) ので、q は `c.req.query()` で読める。
  * redirect を絶対 URL で返す理由は `docs/guides/auth.md`「redirect を絶対 URL で書く理由」にある
  */
-function listUrlOf(q: string | undefined, requestUrl: string): string {
-  return new URL(notesListUrl(v.parse(noteListFilterSchema, { q }).q), requestUrl).href;
+function listUrlOf(q: string | undefined, requestUrl: string): URL {
+  return new URL(notesListUrl(v.parse(noteListFilterSchema, { q }).q), requestUrl);
 }
 
 // 保存と削除のあとは q を保った一覧へ redirect し、ダイアログを閉じることと一覧の更新を 1 往復で済ませる

@@ -20,13 +20,13 @@ const PENDING: PendingQueryDialog = { key: "a", title: "a の編集", openerId: 
 
 function ui({ dialog, pending }: { dialog: Item | null; pending: PendingQueryDialog | null }) {
   return (
-    <VoidRouterProvider router={createFakeRouter("/items")}>
+    <VoidRouterProvider router={createFakeRouter("/")}>
       <h1>一覧</h1>
       <QueryDialog
         dialog={dialog}
         dialogKey={(item) => item.id}
         pending={pending}
-        closeHref="/items"
+        closeHref="/"
         blocksClose={false}
         title="一覧"
         renderDialog={(item) => (

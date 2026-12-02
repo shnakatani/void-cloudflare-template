@@ -8,6 +8,7 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react";
+import type { Href } from "void/routes";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -43,7 +44,7 @@ type QueryDialogProps<TDialog> = {
   /** 読み込み中の遷移が開こうとしているダイアログ。`useNavigation()` の行き先から導く */
   pending: PendingQueryDialog | null;
   /** 閉じる操作 (キャンセル、Escape、外側、X) で移る URL。一覧の条件を保った URL を渡す */
-  closeHref: string;
+  closeHref: Href;
   /** 保存の Action の間 true。閉じる操作を止める。閉じる遷移が保存の送信を取り消すため (ADR-0056) */
   blocksClose: boolean;
   /** 閉じる遷移を始める直前に呼ぶ。ページのほかの遷移の待ちを捨てる */
