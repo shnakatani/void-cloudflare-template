@@ -54,7 +54,7 @@ drizzle-kit は、SQLite で列の既定値や制約を変えると、table を�
 3. 足した列に user を入れ、その user を消すと schema の `onDelete` のとおりになることのテスト (「テストで D1 を使う」) で、当てた migration の振る舞いを確かめる。持ち主の列のテストは、足した列の句を確かめない
 
 - 行のある table に足す外部キーの列は、NULL を許す形にする。SQLite は、`ADD` する列に、NOT NULL なら NULL 以外の既定値を、外部キーを検査するときの REFERENCES なら NULL の既定値を求める ([SQLite docs「ALTER TABLE」][] の ADD COLUMN)。2026-12-02 に Miniflare の D1 で、NOT NULL の外部キーの列の `ADD` は、行のある table では `Cannot add a NOT NULL column with default value NULL` で失敗し、空の table では通った。`createTestD1()` は空の D1 に migration を当てるのでテストは通り、行のある D1 (seed を入れた dev、本番) に当てたときに初めて落ちる
-- 行の持ち主の列は、table を作るときに張る。行のある table に後から足すと、既存の行は列が NULL のまま残り、`userId` で絞る query (ADR-0065) からどの user にも返らず、user を消しても消えない (ADR-0069 の Consequences)
+- 行の持ち主の列は、table を作るときに張る。行のある table に後から足すと、既存の行は列が NULL のまま残り、`userId` で絞る query からどの user にも返らず、user を消しても消えない (ADR-0069 の Consequences)。既存の行に持ち主を入れるときは、誰を持ち主にするかをアプリで決め、`UPDATE` を `vp exec void db execute --remote` で打つ ([Void docs「void db execute」][])
 
 ### auth の設定を変える
 
