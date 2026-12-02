@@ -58,7 +58,7 @@
 
 認可は、行の所有と、それ以外の条件 (ロール、user の状態) の 2 つの層で判定する (ADR-0065)。
 
-1. 所有は query の関数が判定する。query の関数は `db` と `userId` を引数で受け、読み出し・更新・削除の `where` を `userId` に絞る (`docs/guides/database.md`「query を書く」)。loader と action は `requireAuth(c).id` を渡す。別の user の行は見つからないものとして扱われ、loader は「見つからない」の値で返す (ADR-0057)
+1. 所有は query の関数が判定する。query の関数は `db` と `userId` を引数で受け、読み出し・更新・削除の `where` を `userId` に絞る (`docs/guides/database.md`「query を書く」)。loader と action は `requireAuth(c).id` を渡す。別の user の行は見つからないものとして扱われる。ページの対象そのものが無いなら loader は `return c.notFound()` を返し (ADR-0050)、ページは在りその上の 1 区画の対象が無いなら「見つからない」の値で返す (ADR-0057)
 2. ロールが要るなら、ルートの `auth.ts` の `defineAuth` に Better Auth の `admin()` plugin を足す ([Better Auth docs「Admin」][] の `defaultRole`・`adminRoles`)。auth の table が変わるので、`docs/guides/database.md`「auth の設定を変える」の手順で migration を生成する。`requireAuth(c)` が返す `AuthUser` に `role` が入る ([Void docs「Auth API」][] の `AuthUser`)
 3. ロールの判定は、`src/features/auth/` に user を受けて boolean を返す純粋関数で書き、単体テストを付ける。`role` はコンマ区切りの文字列なので、分割して比べる ([Better Auth docs「Admin」][])
 4. page の loader・action と `routes/` の handler の先頭で、`requireAuth(c)` で読んだ user をその関数に渡す。外れたときの返し方は次の表
