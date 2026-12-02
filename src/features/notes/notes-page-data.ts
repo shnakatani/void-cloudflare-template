@@ -92,3 +92,30 @@ export function notesDocumentTitle({
   const title = pageTitle(noteDialogTitle(dialog));
   return notes === null && dialog.kind === "closed" ? errorPageTitle(title) : title;
 }
+
+/**
+ * 応答の HTTP の status。読めなかったものがあれば 500、開く 1 件が無ければ 404 にし、ページは同じ props で描く
+ * (Void docs「Loaders & Props」の Response Status、ADR-0057)。両方が起きたら読めなかった側を優先する
+ */
+export function notesPageStatus({
+  notes,
+  dialog,
+}: Pick<NotesPageData, "notes" | "dialog">): 200 | 404 | 500 {
+  if (notes === null) {
+    return 500;
+  }
+  switch (dialog.kind) {
+    case "closed":
+    case "create":
+    case "edit":
+      return 200;
+    case "edit-not-found":
+      return 404;
+    case "edit-failed":
+      return 500;
+    default: {
+      const unhandled: never = dialog;
+      throw new Error(`unhandled NoteDialogState: ${JSON.stringify(unhandled)}`);
+    }
+  }
+}

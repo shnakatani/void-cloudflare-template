@@ -1,7 +1,7 @@
 # ADR-0057: 検索の条件は、打鍵が止まったときと Enter で URL に replace で書き、loader は読み込みの失敗と見つからない行を値で返す
 
 - Status: Accepted
-- Date: 2026-11-03
+- Date: 2026-12-03
 - 関連: ADR-0017 (後から始めた visit が前を取り消す)、ADR-0026 (状態の通知は常時 mount の live region に集約する)、ADR-0027 (ページは URL の変化で作り直さず、結果の入れ替わりを effect で通知する)、ADR-0036 (文字数の上限は code point で数え、入力欄を maxlength で止めない)、ADR-0050 (loader の throw と not found は静的なページになる)、ADR-0056 (一覧の上のダイアログを query で開く)
 
 ## Context
@@ -34,7 +34,7 @@ loader で DB を読む一覧のページで確かめた (2026-11-02、dev、Voi
 
 ## Decision
 
-**検索の条件は URL の query (`q`) に持つ。入力を debounce し、発火したときと Enter で、条件を書いた一覧の URL へ `{ replace: true, preserveScroll: true }` の visit を始める。loader は一覧の読み込みの失敗と、1 件の行が無いことと読めないことを、throw せずに値で返す。**
+**検索の条件は URL の query (`q`) に持つ。入力を debounce し、発火したときと Enter で、条件を書いた一覧の URL へ `{ replace: true, preserveScroll: true }` の visit を始める。loader は一覧の読み込みの失敗と、1 件の行が無いことと読めないことを、throw せずに値で返し、ページを開く要求 (GET と HEAD) には HTTP の status を `c.status()` で付ける。**
 
 - debounce は入力欄の onChange から呼ぶ (`@tanstack/react-pacer` の `useDebouncer`)。URL を書く原因は打鍵なので、debounce した値を effect で見張って visit しない
 - visit は `src/lib/start-visit.ts` の `startVisit` で始め、決着を待たない
@@ -45,13 +45,13 @@ loader で DB を読む一覧のページで確かめた (2026-11-02、dev、Voi
 - URL から来た条件 (直に開く、戻る・進む) が上限を超えていたら、schema が上限まで code point の境界で切り詰める (ADR-0036)
 - 結果の入れ替わりの読み上げは、ページの effect が props の条件の変化で出す (ADR-0027)
 
-loader が返す値は次のとおりにする。ページそのもの (一覧) は在るので、ADR-0050 の `c.notFound()` と throw は使わない。
+loader が返す値と status は次のとおりにする。ページそのもの (一覧) は在るので、ADR-0050 の `c.notFound()` と throw は使わない。status はページを開く要求 (GET と HEAD。Hono は HEAD を GET の route で処理し、`c.req.method` は `HEAD` のまま渡す) にだけ `c.status()` で付け、props はそのまま返す (Void docs「Loaders & Props」の Response Status: "Client-side navigation uses the same status, props, and layouts.")。action の応答のページを描くときも Void は同じ context で loader を走らせ (Void 1.12.2 の `respondWithPage` と `pageJsonResponse` は loader が付けた status を応答に使う)、client は非 2xx の action の応答をページを読む前に失敗として投げる (`dist/pages/client.mjs` の `method !== "GET" && !response.ok`)。付けると、区画が失敗したページで書き込みが済んだ action が失敗と伝わるので、action の応答は 200 のままにする。
 
-| 起きたこと                                            | loader が返す値                         | 画面                                                 |
-| ----------------------------------------------------- | --------------------------------------- | ---------------------------------------------------- |
-| 一覧を読めない                                        | 一覧を `null`。`logger.error` に残す    | 検索欄を残し、結果の区画に失敗と再試行を出す         |
-| 開く 1 件が無い (別の user の行、消えた行、不正な id) | 「見つからない」の値                    | 一覧の上に、見つからないことを伝えるダイアログを出す |
-| 開く 1 件を読めない                                   | 「読めない」の値。`logger.error` に残す | 一覧の上に、読めなかったことと再試行を出す           |
+| 起きたこと                                            | loader が返す値                                        | 画面                                                 |
+| ----------------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------- |
+| 一覧を読めない                                        | 一覧を `null`。`logger.error` に残し、status は 500    | 検索欄を残し、結果の区画に失敗と再試行を出す         |
+| 開く 1 件が無い (別の user の行、消えた行、不正な id) | 「見つからない」の値。status は 404                    | 一覧の上に、見つからないことを伝えるダイアログを出す |
+| 開く 1 件を読めない                                   | 「読めない」の値。`logger.error` に残し、status は 500 | 一覧の上に、読めなかったことと再試行を出す           |
 
 再試行は `router.refresh()` で loader を読み直す。
 
@@ -60,21 +60,22 @@ loader が返す値は次のとおりにする。ページそのもの (一覧) 
 
 ### 検討した選択肢
 
-| 案                                                                              | 評価                                                                                                                                                                           | 採否     |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
-| 打鍵が止まったときと Enter で、URL に replace で書く                            | 一覧が打鍵に追従し、取得は loader の 1 本だけ。途中の語の visit は後の visit が取り消す (ADR-0017)                                                                             | **採用** |
-| Enter だけで URL に書く                                                         | 打鍵に追従する一覧を失う                                                                                                                                                       | 却下     |
-| 打鍵ごとに URL に書く                                                           | 途中の語の一覧は commit されないが、1 文字ごとに要求がサーバーへ届き、loader が走る                                                                                            | 却下     |
-| debounce の間は `routes/` の API を typed fetch で叩き、URL は Enter で書く     | 取得の経路が loader と API の 2 本になる。表示中の一覧と URL の条件がずれ、再読み込みで別の一覧になる                                                                          | 却下     |
-| debounce した値を effect で見張って visit する                                  | 原因が打鍵なのに、effect が URL を書く (react.dev「You Might Not Need an Effect」)                                                                                             | 却下     |
-| 上限を超えた入力も schema で切り詰めて送る                                      | 切った語の一覧が出て、打った語と結果が食い違う。何で探したかが入力欄から分からない                                                                                             | 却下     |
-| 上限を超えたことを `role="alert"` の要素で伝える                                | 上限を超えた打鍵の途中で読み上げが割り込む (WCAG 2.2 Understanding「Status Messages」の failure)。条件付きで mount する live region でもある (ADR-0026)                        | 却下     |
-| 上限を超えた打鍵のたびに `announce()` する                                      | 打ち続ける間、打鍵のたびに同じ文言が polite の region に積まれる (APG「Alert Pattern」の頻度、GOV.UK の Character count は打鍵が止まってから伝えていた)                        | 却下     |
-| 上限の読み上げだけを、GOV.UK に倣って検索の待ちより長い別の待ちで出す           | 送らないと決める発火と読み上げが別の時点になり、Enter とほかの visit で捨てる待ちが 2 つになる。打鍵の間隔が待ちより長い人に読み上げが入りうるのは、待ちを延ばしても変わらない | 却下     |
-| push で書く                                                                     | 検索は同じ一覧の絞り込みで、戻るが検索を 1 回ずつ巻き戻す (nuqs)                                                                                                               | 却下     |
-| 一覧の失敗で loader が throw し、Void の既定に任せる                            | 静的な 500 のページになり、検索欄ごと消える。区画だけの失敗を出せない                                                                                                          | 却下     |
-| 開く 1 件が無いとき `c.notFound()` を返す                                       | 静的な 404 のページになり、一覧ごと消える                                                                                                                                      | 却下     |
-| 一覧を読めないときも title を変えず、区画の見出しを `<h1>` の下の素の要素にする | 遷移の読み上げはページ名だけを読み、focus はページ名の `<h1>` へ移る。失敗はどこにも伝わらない                                                                                 | 却下     |
+| 案                                                                              | 評価                                                                                                                                                                                                            | 採否     |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 打鍵が止まったときと Enter で、URL に replace で書く                            | 一覧が打鍵に追従し、取得は loader の 1 本だけ。途中の語の visit は後の visit が取り消す (ADR-0017)                                                                                                              | **採用** |
+| Enter だけで URL に書く                                                         | 打鍵に追従する一覧を失う                                                                                                                                                                                        | 却下     |
+| 打鍵ごとに URL に書く                                                           | 途中の語の一覧は commit されないが、1 文字ごとに要求がサーバーへ届き、loader が走る                                                                                                                             | 却下     |
+| debounce の間は `routes/` の API を typed fetch で叩き、URL は Enter で書く     | 取得の経路が loader と API の 2 本になる。表示中の一覧と URL の条件がずれ、再読み込みで別の一覧になる                                                                                                           | 却下     |
+| debounce した値を effect で見張って visit する                                  | 原因が打鍵なのに、effect が URL を書く (react.dev「You Might Not Need an Effect」)                                                                                                                              | 却下     |
+| 上限を超えた入力も schema で切り詰めて送る                                      | 切った語の一覧が出て、打った語と結果が食い違う。何で探したかが入力欄から分からない                                                                                                                              | 却下     |
+| 上限を超えたことを `role="alert"` の要素で伝える                                | 上限を超えた打鍵の途中で読み上げが割り込む (WCAG 2.2 Understanding「Status Messages」の failure)。条件付きで mount する live region でもある (ADR-0026)                                                         | 却下     |
+| 上限を超えた打鍵のたびに `announce()` する                                      | 打ち続ける間、打鍵のたびに同じ文言が polite の region に積まれる (APG「Alert Pattern」の頻度、GOV.UK の Character count は打鍵が止まってから伝えていた)                                                         | 却下     |
+| 上限の読み上げだけを、GOV.UK に倣って検索の待ちより長い別の待ちで出す           | 送らないと決める発火と読み上げが別の時点になり、Enter とほかの visit で捨てる待ちが 2 つになる。打鍵の間隔が待ちより長い人に読み上げが入りうるのは、待ちを延ばしても変わらない                                  | 却下     |
+| push で書く                                                                     | 検索は同じ一覧の絞り込みで、戻るが検索を 1 回ずつ巻き戻す (nuqs)                                                                                                                                                | 却下     |
+| 一覧の失敗で loader が throw し、Void の既定に任せる                            | 静的な 500 のページになり、検索欄ごと消える。区画だけの失敗を出せない                                                                                                                                           | 却下     |
+| 開く 1 件が無いとき `c.notFound()` を返す                                       | 静的な 404 のページになり、一覧ごと消える                                                                                                                                                                       | 却下     |
+| 失敗の値を返し、status は 200 のままにする                                      | Void docs「Loaders & Props」の Response Status は、`c.status()` でページの props を返したまま HTTP のエラーの status で描く形を示す。200 のままでは、失敗に気付く手掛かりが server の `logger.error` だけになる | 却下     |
+| 一覧を読めないときも title を変えず、区画の見出しを `<h1>` の下の素の要素にする | 遷移の読み上げはページ名だけを読み、focus はページ名の `<h1>` へ移る。失敗はどこにも伝わらない                                                                                                                  | 却下     |
 
 ## Consequences
 
@@ -82,7 +83,8 @@ loader が返す値は次のとおりにする。ページそのもの (一覧) 
 - 2026-11-02 時点 (Void 1.4.0) の記録では、遷移の間は前のページを描いたまま残り、route の pending の表示を出す口は無かった (「実測: 打鍵と遷移」)。遷移中かは `useNavigation()` で読む
 - 目に見える遷移中の印は、root の layout の帯 1 つ (`src/components/navigation-progress.tsx`) と、押したリンクの Spinner が持つ。ページごとの skeleton は置かない。帯は `aria-hidden` で、`"loading"` のときだけ、300ms 遅れて現れる。別のページへの遷移の待ちは ADR-0049 の部品が 1000ms を超えたら「読み込み中」と読み上げ、完了は ADR-0049 の部品と各ページの通知が読み上げる。送信中の印は押した部品の pending が持つ (ADR-0017)
 - 帯の遅れの 300ms に出典は無い。短い読み込みで帯を瞬かせないための値で、検索の入力の debounce と同じ桁に置いた。Nielsen Norman Group「Response Times: The 3 Important Limits」は、0.1 秒を超え 1.0 秒に満たない遅れには特別な表示は要らず、1.0 秒を超えると作業中だと知らせるとする。この値は閾値より短い側にあり、遅れを伸ばしても出典と矛盾しない
-- 一覧の読み込みの失敗も HTTP の 200 で届く。失敗に気付く手掛かりは server の `logger.error` のログだけになる (ADR-0055)
+- 失敗の status は 500 か 404 で届く。2026-12-03 に Void 1.12.2 の preview で、Playwright の headless の Chromium 158 で測ると、500 と 404 にしても、文書の要求は静的なページに替わらずページ自身を描き、client の遷移 (リンク、検索の replace の visit、保存のあとの redirect) は文書を読み直さず、読み上げ・focus・ADR-0049 の chunk の失敗からの立て直しも 200 のときと同じだった。変わったのは、応答の status と、Chromium が非 2xx の要求ごとに console に出す "Failed to load resource" だった
+- Void 1.12.2 の `fetchPrefetchPageData` (`dist/pages/client.mjs`) は、prefetch の非 2xx の応答を、`Cache-Control: no-store` の応答と同じく使い捨ての中身として扱う。2026-12-03 の測定ではログインした要求だけを測り、Pages の応答はどれも `no-store` で (Void がセッションか cookie を持つ要求の応答に付けると見ている。ソースからの推論)、prefetch の扱いは status で変わらなかった。cookie の無い要求で開く公開のページでは、2xx の prefetch は残り、非 2xx は捨てられる (ソースからの推論)
 - 検索語は要求の URL に載るので、Workers Logs の invocation log に残り、trace を取った要求では trace の span にも残る (ADR-0055)
 - `head()` はページを開いたときと検索の visit を分けないので、検索の visit で一覧を読めなかったときも title に「エラー: 」が付く。query だけの遷移なので、遷移の読み上げは title を読まず、focus も動かない。失敗の読み上げはページの effect が出す
 - 再試行は loader 全体を読み直すので、読めた側 (一覧か、開く 1 件) も読み直す
@@ -102,3 +104,4 @@ loader が返す値は次のとおりにする。ページそのもの (一覧) 
 - govuk-frontend の Character count のソース: https://github.com/alphagov/govuk-frontend/blob/9c211d7a935d293df308b3bf332843726467085e/packages/govuk-frontend/src/govuk/components/character-count/character-count.mjs
 - TanStack Pacer「React Debouncing Guide」(`@tanstack/react-pacer` 0.24.1 の tag): https://github.com/TanStack/pacer/blob/@tanstack/react-pacer@0.24.1/docs/framework/react/guides/debouncing.md
 - Nielsen Norman Group「Response Times: The 3 Important Limits」: https://www.nngroup.com/articles/response-times-3-important-limits/
+- Void docs「Loaders & Props」の Response Status (v1.12.2、2026-12-03 に読んだ): https://github.com/voidzero-dev/void/blob/v1.12.2/docs/guide/pages-routing/loaders.md#response-status

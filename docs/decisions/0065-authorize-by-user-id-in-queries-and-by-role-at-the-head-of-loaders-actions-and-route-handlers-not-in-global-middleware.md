@@ -1,7 +1,7 @@
 # ADR-0065: 認可は、行の所有を query の関数の `userId` の条件で、それ以外の条件を loader・action と routes/ の handler の先頭で判定し、global の middleware に載せない
 
 - Status: Accepted
-- Date: 2026-11-03
+- Date: 2026-12-03
 - 関連: ADR-0053 (認証と、global の middleware によるページの保護)、ADR-0054 (query を D1 で、経路を preview で試す)、ADR-0055 (query の関数は `db` と `userId` を引数で受ける)、ADR-0057 (loader は失敗を値で返す)、ADR-0060 (`routes/` の書き込みは user を読んでから)
 
 ## Context
@@ -25,7 +25,7 @@
 
 | 判定が外れたとき           | 返すもの                                                                                                                                                                                                                                                                                                                                                 |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| page の loader             | 権限が無いことを表す値を返し、ページがその説明を描く (ADR-0057 の形)。URL が指す対象の存在そのものを隠すなら `return c.notFound()` (ADR-0050)                                                                                                                                                                                                            |
+| page の loader             | 権限が無いことを表す値を返し、ページがその説明を描く。ページを開く要求の status は `c.status(403)` にする (ADR-0057 の形)。URL が指す対象の存在そのものを隠すなら `return c.notFound()` (ADR-0050)                                                                                                                                                       |
 | page の action             | `throw new HTTPException(403, { message })`。`run` が toast に出す (ADR-0016)                                                                                                                                                                                                                                                                            |
 | `routes/` の handler       | `throw new HTTPException(403, { message })`                                                                                                                                                                                                                                                                                                              |
 | 所有していない行の読み書き | 読み出しは query の関数が行を返さず、loader は存在しない行と同じに返す (ADR-0050、ADR-0057)。更新と削除は 0 件になって query の関数が throw し、action は 500 (`public/500.html`) を返し、throw の文言は server のログに残る (ADR-0055)。存在しない行と同じ判定で同じ応答になり、他人の行が在ることを応答から読めないので、所有の失敗には 403 を返さない |
@@ -53,7 +53,7 @@
 - 所有の判定は query の関数のテストで、別の user の `userId` を渡して行が返らないことを確かめる (ADR-0054)。ロールの判定は純粋関数の単体テストで、経路 (loader・action・handler が判定を呼ぶこと) は preview を HTTP で叩いて確かめる
 - 別の user の行への更新と削除の action は、文書の要求でも `X-VoidPages` の要求でも 500 と `public/500.html` を返し、行は変わらず、server のログに query の throw の文言が残った (2026-11-03、Void 1.4.0 の preview を HTTP で叩いた)
 - loader で `userId` を渡し間違えても、型検査も lint も気付かない。別の user の行が読めるかは、preview を HTTP で叩く検査か、dev で 2 人の user を使って確かめる
-- loader が判定の外れを値で返すと、応答は HTTP の 200 で届く (ADR-0057 と同じ)。権限が無いことに server で気付く手掛かりが要るなら、値を返す前に `void/log` の `logger.warn` に残す (ADR-0055)
+- 所有以外の判定 (ロール、user の状態) の外れを loader が値で返すとき、ページを開く要求の status は ADR-0057 と同じく `c.status()` で 403 にする (Void docs「Loaders & Props」の Response Status の例)。所有の外れは、存在しない行と同じ応答にし、403 を返さない (上の表)。権限が無いことに server で気付く手掛かりが要るなら、値を返す前に `void/log` の `logger.warn` に残す (ADR-0055)
 - 判定の付け忘れを止める機械の仕組みは持たない。loader・action・handler を足したらレビューで見る
 
 ## 出典
