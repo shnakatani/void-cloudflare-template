@@ -17,7 +17,8 @@ export interface ObservedResponse {
 
 /**
  * 期待した status と行き先で応答したかを突き合わせ、違反を人が読める形で返す。
- * 行き先は `origin` を付けた絶対 URL と完全一致で比べるので、相対の path や query の混ざった行き先も違反になる。
+ * 行き先は、期待と実際の両方を `origin` に対して解決した URL で比べる。相対の行き先と絶対の行き先は、同じ URL を指せば
+ * 違反にしない。query の混ざった行き先は違反になる。
  * status が違う応答は、行き先を比べない。
  *
  * 突き合わせが空のときは throw する。空を許すと「1 件も検査していない」状態が違反ゼロと見分けられなくなる。
@@ -44,9 +45,11 @@ export function findRedirectViolations(
       continue;
     }
     if (expected.location === undefined) continue;
-    const location = `${origin}${expected.location}`;
-    if (actual.location !== location) {
-      violations.push(`${target}: location が ${String(actual.location)} で、${location} ではない`);
+    const location = new URL(expected.location, origin).href;
+    if (actual.location === null || new URL(actual.location, origin).href !== location) {
+      violations.push(
+        `${target}: location が ${String(actual.location)} で、${expected.location} ではない`,
+      );
     }
   }
   return violations;

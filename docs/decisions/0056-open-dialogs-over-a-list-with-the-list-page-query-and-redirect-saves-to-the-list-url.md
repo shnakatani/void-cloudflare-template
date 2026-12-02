@@ -1,8 +1,8 @@
-# ADR-0056: 一覧の上に重ねるダイアログは、一覧のページの query で開き、保存と削除は一覧の絶対 URL へ redirect して条件を保つ
+# ADR-0056: 一覧の上に重ねるダイアログは、一覧のページの query で開き、保存と削除は一覧の URL へ redirect して条件を保つ
 
 - Status: Accepted
 - Date: 2026-12-02
-- 関連: ADR-0016 (送信は Void の `action()` で送り、ページの query は Void が足す)、ADR-0042 (押したリンクの `Spinner`)、ADR-0017 (完了点と、後の送信による取り消し)、ADR-0027 (ページは URL の変化で作り直さず、props の変化を effect で通知する)、ADR-0049 (遷移の読み上げ)、ADR-0053 (redirect を絶対 URL で返す)、ADR-0058 (遷移のクロスフェード)、ADR-0063 (リンクは既定で先読みしない)
+- 関連: ADR-0016 (送信は Void の `action()` で送り、ページの query は Void が足す)、ADR-0042 (押したリンクの `Spinner`)、ADR-0017 (完了点と、後の送信による取り消し)、ADR-0027 (ページは URL の変化で作り直さず、props の変化を effect で通知する)、ADR-0049 (遷移の読み上げ)、ADR-0059 (redirect の行き先を route の型で検査する)、ADR-0058 (遷移のクロスフェード)、ADR-0063 (リンクは既定で先読みしない)
 
 ## Context
 
@@ -15,7 +15,7 @@
 | Void docs「Layouts & Shared Data」                                                                          | layout は遷移の間も部品の state を保つ。layout のデータは middleware の `shared` だけで、"Shared data comes from middleware; page props come from the loader." と書く                                                                                                                                                                                                                                                    |
 | Void 1.4.0 のソース `packages/void/src/pages/scan.ts` の `scanPages`                                        | `.server` の companion を探すのはページのファイルだけで、layout のファイルは探していなかった。layout は loader を持てなかった。1 つの URL に描くページは 1 つで、子 route の `<Outlet />` に当たる仕組みは無かった                                                                                                                                                                                                       |
 | Void docs「Pages API」(`reference/api/pages.md`)                                                            | Vue と Solid は GET の遷移でページを作り直すと書く。React については書かない                                                                                                                                                                                                                                                                                                                                             |
-| Void docs「Actions & Forms」の Named Actions と `reference/api/rewrites.md` の `c.redirect()` (Void 1.11.0) | named action の相対の redirect は、action の URL に書いた query (action の名前を除く) を行き先に残す。Void が今のページから足した query は残さない                                                                                                                                                                                                                                                                       |
+| Void docs「Actions & Forms」の Named Actions と `reference/api/rewrites.md` の `c.redirect()` (Void 1.12.2) | named action の相対の redirect は、action の URL に書いた query (action の名前を除く) を行き先に残す。Void が今のページから足した query は残さない                                                                                                                                                                                                                                                                       |
 | Void docs「Pages API」の `useNavigation()`                                                                  | 読み込み中の遷移の `state` と行き先の `location` を返す。2026-11-02 時点 (Void 1.4.0) の記録では、戻る・進むも `router.visit` を通っていたので、同じく行き先を返した (`packages/react/src/runtime/pages-client.ts` の `setPopStateHandler`)                                                                                                                                                                              |
 | Void 1.4.0 の `packages/react/src/runtime/pages-client.ts` の `navigationFallback`                          | `startReactPages` の option で、遷移の読み込み中の受け皿を、待ちの閾値なしに次の frame で出していた。受け皿はページの部品の位置 (Suspense の fallback) に描かれ、一覧ごと置き換わる作りだった。生成される client の入り口 (`plugin-pages.ts` の `generateClientEntry`) はこの option を渡さず、`voidReact()` にも無かったので、利用者は使えなかった (コードの読み。前半は 2026-11-02 時点、後半は 2026-11-03 時点の記録) |
 
@@ -35,11 +35,11 @@
 
 ## Decision
 
-**一覧の上に重ねるダイアログは、一覧のページの query (`<一覧>?new=`、`<一覧>?edit=<id>`) で開く。1 つの loader が、一覧と開くダイアログの値を返す。保存と削除の action は、Void が送信に足すページの query を受け (ADR-0016)、一覧の条件を保った一覧の絶対 URL へ redirect する。**
+**一覧の上に重ねるダイアログは、一覧のページの query (`<一覧>?new=`、`<一覧>?edit=<id>`) で開く。1 つの loader が、一覧と開くダイアログの値を返す。保存と削除の action は、Void が送信に足すページの query を受け (ADR-0016)、一覧の条件を保った一覧の URL へ redirect する。**
 
 - Dialog の Root は開閉をまたいで描いたまま残し、`open` を loader の props から導く。閉じる操作 (キャンセル、Escape、外側のクリック) は、条件を保った一覧の URL への遷移にする
 - ダイアログを開くリンクに `prefetch` を渡さない。先読みすると、visit は hover の時点の page data でダイアログを描き (ADR-0063)、編集のフォームが古い値で始まる。開くたびに loader を走らせて最新の値で開く
-- action は一覧の条件 (`q`) を `c.req.query()` で読み、`new URL(<一覧の URL>, c.req.url)` へ redirect する。絶対 URL で返す理由は `docs/guides/auth.md`「redirect を絶対 URL で書く理由」にある
+- action は一覧の条件 (`q`) を `c.req.query()` で読み、一覧の URL を組む関数の値をそのまま `c.redirect` に渡す (ADR-0059)。2026-12-02 に Void 1.12.2 の dev で、`<一覧>?q=<条件>&new=` と `<一覧>?edit=<id>&q=<条件>` から送った保存・更新・削除の `Location` は `<一覧>?q=<条件>` で、ダイアログを開く query は残らなかった
 - ダイアログを開く query の key と、named action の名前を分ける (`?new` と `?create`)。2026-11-02 時点 (Void 1.4.0) の記録では、Void は action の URL の最初の key を action の名前として読んでいた (`packages/void/src/pages/action-key.ts`) ので、同じ名前だとページの URL へ送った POST がその action を呼ぶ作りだった (推論)
 - ページの `head` は、props のダイアログの値で title を変える。直に開いたタブの名前がダイアログに合う
 - ダイアログの開閉の title は、`QueryDialog` が props の変化で読み上げる。query だけの遷移は遷移の読み上げの部品 (ADR-0049) が読まないので、ADR-0027 と同じ形 (直前に読んだ値を ref に持ち、初期表示では読まない) で読む
@@ -145,6 +145,6 @@
 - Base UI docs「Dialog」の Popup の Data Attributes (`data-open`): `node_modules/@base-ui/react/docs/react/components/dialog.md`
 - `@base-ui/react` 1.9.0 のソース: `floating-ui-react/components/FloatingFocusManager.mjs` (return focus の後始末)、`popover/popup/PopoverPopup.mjs` (Popover の Popup の `role: 'dialog'`)
 - React docs「useRef」(描画中に `ref.current` を読み書きしない): https://react.dev/reference/react/useRef
-- Void の docs `reference/api/rewrites.md` の `c.redirect()` (Void 1.11.0。named action の相対の redirect は action の URL に書いた query を残し、Void が今のページから足した query は残さない): `node_modules/void/docs/reference/api/rewrites.md`
+- Void の docs `reference/api/rewrites.md` の `c.redirect()` (Void 1.12.2。named action の相対の redirect は action の URL に書いた query を残し、Void が今のページから足した query は残さない): `node_modules/void/docs/reference/api/rewrites.md`
 - WAI-ARIA APG「Dialog (Modal) Pattern」: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/
 - TanStack Router docs「Data Loading」の Showing a pending component (`defaultPendingMs` と `defaultPendingMinMs` の既定): https://tanstack.com/router/latest/docs/guide/data-loading

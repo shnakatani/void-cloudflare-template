@@ -35,12 +35,20 @@ describe("findRedirectViolations", () => {
     ).toEqual(["POST /private?create: status が 302 で、401 ではない"]);
   });
 
-  it("相対の path の行き先を落とす", () => {
+  it("相対の行き先は、同じ URL を指せば違反にしない", () => {
     expect(
       findRedirectViolations(ORIGIN, [
         { expected: TO_LOGIN, actual: { status: 302, location: "/login" } },
       ]),
-    ).toEqual([`/private: location が /login で、${ORIGIN}/login ではない`]);
+    ).toEqual([]);
+  });
+
+  it("別の origin を指す行き先を落とす", () => {
+    expect(
+      findRedirectViolations(ORIGIN, [
+        { expected: TO_LOGIN, actual: { status: 302, location: "https://example.com/login" } },
+      ]),
+    ).toEqual(["/private: location が https://example.com/login で、/login ではない"]);
   });
 
   it("要求の query が混ざった行き先を落とす", () => {
@@ -51,7 +59,7 @@ describe("findRedirectViolations", () => {
           actual: { status: 302, location: `${ORIGIN}/login?q=x` },
         },
       ]),
-    ).toEqual([`/private?q=x: location が ${ORIGIN}/login?q=x で、${ORIGIN}/login ではない`]);
+    ).toEqual([`/private?q=x: location が ${ORIGIN}/login?q=x で、/login ではない`]);
   });
 
   it("location のヘッダが無い redirect を落とす", () => {
@@ -59,7 +67,7 @@ describe("findRedirectViolations", () => {
       findRedirectViolations(ORIGIN, [
         { expected: TO_LOGIN, actual: { status: 302, location: null } },
       ]),
-    ).toEqual([`/private: location が null で、${ORIGIN}/login ではない`]);
+    ).toEqual(["/private: location が null で、/login ではない"]);
   });
 
   it("行き先を求めない応答は location を見ない", () => {

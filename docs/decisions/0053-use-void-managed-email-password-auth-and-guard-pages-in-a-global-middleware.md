@@ -31,14 +31,14 @@ Void は Better Auth を管理して持つ。`void/auth` から import するか
 
 別の origin から資格情報つきで送る要求のうち、simple request でないものの前に、ブラウザは CORS の preflight (`OPTIONS`) を送る。preflight は資格情報を付けずに送られる (Fetch Standard の「HTTP responses」: "For a CORS-preflight request, request's credentials mode is always "same-origin", i.e., it excludes credentials")。応答が ok status (200-299) でなければ preflight は失敗し、本来の要求は送られない (Fetch Standard の「CORS-preflight fetch」)。2026-11-03 時点 (Hono 4.13.14 の `src/middleware/cors/index.ts`) の記録では、Hono の `cors` は `OPTIONS` の要求に `next()` を呼ばずに 204 を返していた。Void の docs は `cors` を global の middleware (`middleware/01.cors.ts`) に置く例 (docs「Hono」の Built-in Middleware) と、route の handler に渡す例 (docs「Server Routing」の Per-route middleware) を書く。2026-11-03 時点 (Void 1.5.0 の `dist/index.mjs` の route を張る処理) の記録では、route のファイルは `OPTIONS` も export でき、method を export したファイルは export した method の要求だけを受けていた。method を 1 つも export しないファイルは、default export がすべての method を受けていた。
 
-middleware の `c.redirect()` は、渡した location に要求の query を足さない (Void の docs「Redirects」: "It sends the location you provide without adding the request query.")。それでも middleware の redirect を絶対 URL で渡すのは、すべての `c.redirect` を 1 つの規範にそろえるためである。named action の相対の redirect は action の URL に書いた query を行き先に残すので、保存のあとの redirect には絶対 URL が要る (ADR-0056)。相対の path に替えるなら、`location` を絶対 URL で比べる `verify:auth-redirect` も直すことになる。
+middleware の `c.redirect()` は、渡した location に要求の query を足さない (Void の docs「Redirects」: "It sends the location you provide without adding the request query.")。middleware は判定が返す path をそのまま `c.redirect` に渡す (ADR-0059)。
 
 ## Decision
 
 **認証は Void が管理する Better Auth の既定 (email とパスワード) だけで組む。ページの保護と全ページへの user は `middleware/01.auth.ts` の global の middleware に置く。middleware が redirect するのは画面を開く要求 (`GET`・`HEAD`) だけにし、`OPTIONS` (CORS の preflight を含む) は通し、守る path へのそれ以外の method の未ログインの要求は、middleware が 401 で止める。**
 
 - 確認メールとパスワードの再設定は入れない。足すときはルートの `auth.ts` に書く (`docs/guides/auth.md`「確認メールとパスワードの再設定を足す」)
-- middleware は `src/features/auth/access.ts` の `pathAccess` で path を 3 つに分け、`authGuard` が返す扱い (`redirect`・`unauthorized`・`pass`) に従う。redirect は絶対 URL で送り、401 は `HTTPException(401, { message: "Unauthorized" })` を投げて `requireAuth(c)` と同じ応答にする
+- middleware は `src/features/auth/access.ts` の `pathAccess` で path を 3 つに分け、`authGuard` が返す扱い (`redirect`・`unauthorized`・`pass`) に従う。redirect は判定が返す path をそのまま渡し、401 は `HTTPException(401, { message: "Unauthorized" })` を投げて `requireAuth(c)` と同じ応答にする
 - 守るページの loader と action も `requireAuth(c)` で user を読む。未ログインの action の 401 は、`usePageAction` の toast がログインし直しを案内する (ADR-0016)
 
 | 区分                               | 未ログイン                                                               | ログイン済み                                      |
