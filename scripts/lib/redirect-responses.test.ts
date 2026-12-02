@@ -62,6 +62,25 @@ describe("findRedirectViolations", () => {
     ).toEqual([`/private?q=x: location が ${ORIGIN}/login?q=x で、/login ではない`]);
   });
 
+  it("相対の行き先に要求の query が混ざったら落とす", () => {
+    expect(
+      findRedirectViolations(ORIGIN, [
+        {
+          expected: { ...TO_LOGIN, path: "/private?q=x" },
+          actual: { status: 302, location: "/login?q=x" },
+        },
+      ]),
+    ).toEqual(["/private?q=x: location が /login?q=x で、/login ではない"]);
+  });
+
+  it("同じ origin の別のページを指す行き先を落とす", () => {
+    expect(
+      findRedirectViolations(ORIGIN, [
+        { expected: TO_LOGIN, actual: { status: 302, location: "/" } },
+      ]),
+    ).toEqual(["/private: location が / で、/login ではない"]);
+  });
+
   it("location のヘッダが無い redirect を落とす", () => {
     expect(
       findRedirectViolations(ORIGIN, [
