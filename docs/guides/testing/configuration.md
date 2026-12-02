@@ -39,6 +39,7 @@
 - アプリのコードが使わない資源のモジュール (`void/kv`・`void/storage`・`void/ai` など) を、`src/` のテストのファイルで import しない。binding の推論は [Void docs「Resource Inference」][] の Scanned Directories を走査し、`src/` は入るが `tests/` は入らない。2026-12-02 に Void 1.12.2 で実測すると、`void/kv` だけを import するテストを `src/lib/` に置くと、`vp build` の `dist/ssr/wrangler.json` の `kv_namespaces` に `KV` が入った。同じテストを `tests/pages/` に置くと入らなかった
 - `src/` のテストでだけ資源のモジュールを使うなら、`void.config.ts` の `inference.bindings` でその binding を `false` にする ([Void docs「Config」][] の `inference.bindings`)。上の `src/lib/` のテストを置いたまま `inference: { bindings: { kv: false } }` を足すと、`kv_namespaces` に `KV` は入らなかった (2026-12-02、Void 1.12.2)
 - D1 を読む query のテストは、query の関数と同じ `src/features/<domain>/` に `*.test.ts` で置き、unit project で走らせる。D1 は `src/test/app/d1.ts` の `createTestD1()` が Miniflare で作る (手順は `docs/guides/database.md`「テストで D1 を使う」)
+- D1 以外の binding (`void/kv`・`void/storage` など) を使うコードのテストは、資源のモジュールを `vi.mock()` で差し替える ([Void docs「Testing」][] の Bindings)。テストは Node で走り、本物の binding は無い。差し替えは `vi.mock(import("void/kv"), () => ({ ... }))` の factory の形で書く (`docs/guides/testing/mocking.md`「差し替えの形を選ぶ」)。package の `__mocks__` は隣ではなく root の `__mocks__/<package のパス>` から読まれ、置き場所を誤ると全 export の automock になる ([Vitest docs「vi.mock」][])
 - 種別を足すときは、置き場所と project を対で作る (「project を足す」)
 
 ### テストの API を import する
@@ -296,6 +297,7 @@ story の project の `optimizeDeps` は、次の点で `browser` と違う。�
 
 [Vite+ docs「Test」]: https://github.com/voidzero-dev/vite-plus/blob/v1.0.0/docs/guide/test.md
 [Void docs「Testing」]: https://github.com/voidzero-dev/void/blob/v1.12.2/docs/guide/testing.md
+[Vitest docs「vi.mock」]: https://github.com/vitest-dev/vitest/blob/v5.1.0/docs/api/vi.md#vimock
 [Void docs「Resource Inference」]: https://github.com/voidzero-dev/void/blob/v1.12.2/docs/reference/resource-inference.md
 [Void docs「Config」]: https://github.com/voidzero-dev/void/blob/v1.12.2/docs/reference/config.md#inferencebindings
 [Vite+ docs「Migrate」]: https://github.com/voidzero-dev/vite-plus/blob/v1.0.0/docs/guide/migrate.md
