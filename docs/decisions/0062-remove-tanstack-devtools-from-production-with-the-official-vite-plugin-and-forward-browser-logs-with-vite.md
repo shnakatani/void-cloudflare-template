@@ -64,6 +64,7 @@ Console Piping の注入先: 2026-11-03 時点 (`@tanstack/devtools-vite` 0.8.6�
 - 2026-11-07 の記録では、アプリのコードの `console.log` と `console.error` を端末へ送った行には、Enhanced Logs がブラウザ向けに足した前置き (`LOG Go to Source: http://localhost:<loopback の port>/__tsd/open-source?source=<path>:<line>:<column>`) が付いた。リンクは開けなかったが、path と行は読めた。`console.warn` には前置きが付かなかった (2026-11-03 時点の `@tanstack/devtools-bundler-core` 0.1.4 の `enhance-logs.ts` は、`console.log` と `console.error` だけを書き換えていた)
 - ブラウザの `console.info`・`console.debug` は端末に出ない。端末で読みたくなったら、`tooling/server/forward-console.ts` の `logLevels` に足す
 - server の console の出力は端末に出るが、ブラウザの console には出ない
+- `@storybook/builder-vite` が `server` を差し替えなくなったら、`.storybook/main.ts` の `viteFinal` で渡す `forwardConsole` は要らなくなる。Storybook を上げたら、`viteFinal` の `forwardConsole` を外し、人の端末で Storybook の dev のブラウザの `console.warn` が端末に出るかを確かめる
 - `vp build` の出力を `tanstack-devtools` で grep すると、`@tanstack/react-form` が引く `@tanstack/devtools-event-client` のコードが当たる。この plugin の除去の対象ではなく、2026-11-03 には plugin を足す前の build にも同じ chunk があった
 
 ## 出典
