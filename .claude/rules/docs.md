@@ -20,7 +20,7 @@ paths:
 - Claude Code のツール・skill・MCP の使い方だけを決める規範は、rules か AGENTS.md にだけ置いてよい。ガイドに置いても、人の開発には効かない (ADR-0001)
 - ADR にするのは構造・主要な品質特性・戻しにくさに効く選択だけにする。決定から派生した手順や規範の表は、ADR ではなくガイドに置く (ADR-0001)
 - 書くか削るかは、消したら読み手が誤った選択をするかで決める (`docs/guides/writing-docs.md`「書くか削るかを決める」)
-- `CLAUDE.md` は `AGENTS.md` への symlink。編集先は `AGENTS.md` (`docs/guides/writing-docs.md`「AGENTS.md を書く」)
+- `CLAUDE.md` は `@AGENTS.md` の import の 1 行だけを持つ。規範は `AGENTS.md` に書く (`docs/guides/writing-docs.md`「AGENTS.md を書く」)
 - rules は根拠として ADR かガイドの節を指す。ADR とガイドとコードは rules を指さない。rules は利用者が書き換えるので、指すと参照先が消える。例外は rules の置き場所や書き方を主題にする ADR とガイドで、置き場所として rules に触れてよい (ADR-0001)
 
 ## 1 つのドキュメントの中
@@ -88,4 +88,4 @@ paths:
 ## AGENTS.md
 
 - 手書きの行は 50 行以下を目標、100 行を上限にする。ツールが書き戻すマーカー区間 (`<!--VITE PLUS START-->` 〜 `END` 等) は数えない (`docs/guides/writing-docs.md`「AGENTS.md を書く」)
-- 超えそうなら `paths` 付きで `.claude/rules/` へ分ける。Bash で打つだけの操作の規範の写しは AGENTS.md に残す。`paths` の rules は一致するファイルを読んだときにしか読み込まれない (ADR-0003)
+- 超えそうなら `paths` 付きで `.claude/rules/` へ分ける。Bash で打つだけの操作の規範の写しは AGENTS.md に残す。`paths` の rules は一致するファイルを読み書きしたときにしか読み込まれない (ADR-0003)

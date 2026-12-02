@@ -1,7 +1,7 @@
 # ADR-0054: query は Miniflare の D1 で試し、保護したページの経路は preview を HTTP で叩いて試す
 
 - Status: Accepted
-- Date: 2026-11-02
+- Date: 2026-12-03
 - 関連: ADR-0052 (テストの D1 に当てる migration)、ADR-0053 (HTTP で確かめる保護)、ADR-0055 (query を純粋な関数に切り出す)
 
 ## Context
@@ -26,7 +26,7 @@
 | package の `void/db` が workerd の中で `cloudflare:workers` の env を読む (コメントは「npm の package と型のための stub」) | `runtime/db.ts`・`runtime/env-raw.ts` |
 | `TypedHandler` を `(c) => …` で直に呼ぶ                                                                                    | `runtime/handler.ts`                  |
 
-ほかに、Cloudflare の Vitest 5 対応の issue (cloudflare/workers-sdk#15618) は 2026-11-02 の時点で open だった。
+Void 1.12.2 の docs「Testing」の Bindings は、テストを Node で走らせ ("Tests run in Node.js without starting a Worker or applying local migrations.")、D1・KV・R2 などの binding を使うコードは、そのモジュールを `vi.mock()` で差し替えるよう書く。Node で走らせる形は voidzero-dev/void#762 で入り、同じ PR は workerd の中で本物の binding を使って走らせる形を先送りにした。
 
 ## Decision
 
@@ -37,12 +37,13 @@
 | query と検証       | `src/features/<domain>/*.test.ts` (unit project)。D1 は `src/test/app/d1.ts` の `createTestD1()` が Miniflare で作り、`db/migrations/` を journal の順に当てる | ユーザーで絞る `where`、更新と削除の対象の絞り込み、valibot の schema |
 | 保護と page の経路 | `scripts/checks/runtime/` の検査。`vite.config.ts` の `verifySteps` で `verify:build` の後に走る                                                               | 未ログインの redirect と、その `location`                             |
 
-| 案                 | 評価                                                                                                                                                                                                                          | 採否     |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| (b) と (c) の 2 層 | (b) は Void の公開 API だけに依り、既存の unit project にそのまま入る。(c) は Void の全経路を通り、依るのは HTTP と公開の CLI だけ                                                                                            | **採用** |
-| (a) を加える       | docs に無い仕組み 4 つに依っていた (2026-11-02 時点の記録)。(a) の `db` はアプリの `db` と別物で、page の protocol (validator の issue を `errors` に変える処理、origin の検査) は通らない。確かめられる範囲は (c) に含まれる | 却下     |
-| (c) だけ           | ユーザーの絞り込みを試すたびに sign up と build が要り、遅い。preview の D1 を汚す (Consequences)                                                                                                                             | 却下     |
-| (b) だけ           | middleware の redirect と page の protocol が試されない                                                                                                                                                                       | 却下     |
+| 案                                                                   | 評価                                                                                                                                                                                                                                                                                                                                    | 採否     |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| (b) と (c) の 2 層                                                   | (b) は Void の公開 API だけに依り、既存の unit project にそのまま入る。(c) は Void の全経路を通り、依るのは HTTP と公開の CLI だけ                                                                                                                                                                                                      | **採用** |
+| (b) の D1 を、Void の docs「Testing」の形で `vi.mock()` に差し替える | Void の docs が binding を使うコードに示す形。docs の例のように in-memory の値に差し替えると SQL が走らず、ユーザーで絞る `where` (ADR-0065) が正しいかを確かめられない。query の関数は `db` を引数で受ける (ADR-0055) ので、Miniflare の D1 の `db` を渡せば足り、差し替えは要らない                                                   | 却下     |
+| (a) を加える                                                         | docs に無い仕組み 4 つに依っていた (2026-11-02 時点の記録)。(a) の `db` はアプリの `db` と別物で、page の protocol (validator の issue を `errors` に変える処理、origin の検査) は通らない。確かめられる範囲は (c) に含まれる。Void の docs のテストは Node で走らせる形で、workerd で走らせる形は voidzero-dev/void#762 が先送りにした | 却下     |
+| (c) だけ                                                             | ユーザーの絞り込みを試すたびに sign up と build が要り、遅い。preview の D1 を汚す (Consequences)                                                                                                                                                                                                                                       | 却下     |
+| (b) だけ                                                             | middleware の redirect と page の protocol が試されない                                                                                                                                                                                                                                                                                 | 却下     |
 
 ## Consequences
 
@@ -61,4 +62,5 @@
 - Void の docs の `createDb`: `node_modules/void/docs/reference/api/database.md`
 - Void 1.4.0 のソース: `packages/void/src/runtime/auth.ts`、`plugin-routing.ts`、`runtime/db.ts`、`runtime/env-raw.ts`、`runtime/handler.ts`、`packages/void/test/integration/kitchen-sink.test.ts`
 - Cloudflare docs「Vitest integration」: https://developers.cloudflare.com/workers/testing/vitest-integration/ (2026-11-02 に取得)
-- cloudflare/workers-sdk#15618 (2026-11-02 の時点で open)
+- Void の docs「Testing」の Bindings (v1.12.2、2026-12-03 に読んだ): https://github.com/voidzero-dev/void/blob/v1.12.2/docs/guide/testing.md#bindings
+- voidzero-dev/void#762 (テストを Node で走らせる形にした PR): https://github.com/voidzero-dev/void/pull/762
