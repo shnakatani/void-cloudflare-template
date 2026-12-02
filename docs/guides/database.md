@@ -12,14 +12,15 @@ D1 の schema・migration・query を変える手順と、D1 の上限に収め�
 | query は Miniflare の D1 で試し、保護したページの経路は preview を HTTP で叩いて試す                                                            | ADR-0054 |
 | ドメインの schema と query と画面の部品は features に置き、server のファイルは薄く保ち、client から server のファイルの import を lint で止める | ADR-0055 |
 | D1 の read replication は void.config.ts の database.readReplication で切る                                                                     | ADR-0067 |
+| アプリの table は auth の user へ ON DELETE CASCADE の外部キーで張り、auth の table を作り直す migration は当てない                             | ADR-0069 |
 
 ## how-to
 
 ### schema を変える
 
-1. `db/schema.ts` にアプリの table を書く。列の helper は `void/schema-d1`、`sql` は `void/db` から import する ([Void docs「Database」][] の Schema Definition)。auth の table は書かない。Void が migration に足す ([Void docs「Authentication」の Database and Migrations][]、ADR-0052)
+1. `db/schema.ts` にアプリの table を書く。列の helper は `void/schema-d1`、`sql` は `void/db` から import する ([Void docs「Database」][] の Schema Definition)。auth の table は書かない。Void が migration に足す ([Void docs「Authentication」の Database and Migrations][]、ADR-0052)。auth の user を指す列は、`@auth-schema` の `userTable.id` へ `onDelete: "cascade"` で外部キーを張る (ADR-0069)
 2. `vp exec void db generate` を打つ。`db/migrations/` に `.sql` が 1 本と、`meta/` の snapshot と journal ができる。2026-11-02 時点 (Void 1.4.0) の記録では、`--name` は渡せなかった (`` `void db generate` does not support --name. `` で止まった)
-3. 生成された `.sql` を読む。意図しない `DROP` や、作り直しになる `ALTER` が無いかを見る
+3. 生成された `.sql` を読む。意図しない `DROP` や、作り直しになる `ALTER` が無いかを見る。auth の table (`user`・`session`・`account`・`verification`) の `DROP TABLE` があれば、`-- void:allow-destructive` を足さず、`db/migrations/` を戻して、作り直しにならない変え方を探す。当てると、外部キーの `ON DELETE CASCADE` で session と account とアプリの行が消える (ADR-0069)
 4. `db/migrations/` を丸ごと commit する。`meta/` も deploy が schema と比べるので要る ([Void docs「Database」][] の Hand-written migrations)
 5. 読み出しのスキーマを持つ table なら、型テストを `src/features/<domain>/<domain>.test-d.ts` に書く (ADR-0034)
 

@@ -71,3 +71,19 @@ export async function createTestD1(): Promise<TestD1> {
     throw error;
   }
 }
+
+/**
+ * auth の user の行を入れる。アプリの table は user へ外部キーを張り、D1 は外部キーを常に検査するので
+ * (Cloudflare docs「Define foreign keys」)、user の id を持つ行を入れるテストは先に呼ぶ。列は `user` の NOT NULL の列だけ
+ */
+export async function insertTestUsers(d1: TestD1["d1"], ids: readonly string[]): Promise<void> {
+  await d1.batch(
+    ids.map((id) =>
+      d1
+        .prepare(
+          "insert into user (id, name, email, emailVerified, createdAt, updatedAt) values (?, ?, ?, 0, 0, 0)",
+        )
+        .bind(id, id, `${id}@example.com`),
+    ),
+  );
+}

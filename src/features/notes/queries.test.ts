@@ -1,7 +1,7 @@
 import * as v from "valibot";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { createTestD1, type TestD1 } from "@/test/app/d1";
+import { createTestD1, insertTestUsers, type TestD1 } from "@/test/app/d1";
 
 import { createNote, getNote, listNotes, removeNote, updateNote } from "./queries.server";
 import { noteListFilterSchema } from "./schema";
@@ -46,6 +46,7 @@ describe("notes の query", () => {
   beforeEach(async () => {
     testD1 = await createTestD1();
     db = testD1.db;
+    await insertTestUsers(testD1.d1, [USER_A, USER_B]);
   });
 
   afterEach(async () => {
@@ -343,6 +344,26 @@ describe("notes の query", () => {
     } finally {
       await other.dispose();
     }
+  });
+
+  describe("user への外部キー", () => {
+    it("user を消すと、その user の行も消え、別の user の行は残る", async () => {
+      await createNote(db, USER_A, { title: "a のメモ", body: "", dueDate: null });
+      await createNote(db, USER_B, { title: "b のメモ", body: "", dueDate: null });
+      await testD1.d1.prepare("delete from user where id = ?").bind(USER_A).run();
+      expect(await listNotes(db, USER_A, NO_FILTER)).toEqual([]);
+      expect(await listNotes(db, USER_B, NO_FILTER)).toHaveLength(1);
+    });
+
+    it("在らない user の id では行を作れない", async () => {
+      await expect(
+        testD1.d1
+          .prepare("insert into notes (user_id, title, body) values (?, 'x', '')")
+          .bind("no-such-user")
+          .run(),
+      ).rejects.toThrow(/FOREIGN KEY constraint failed/);
+      expect(await testD1.d1.prepare("select count(*) as n from notes").first("n")).toBe(0);
+    });
   });
 
   describe("別の user の行", () => {

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { createTestD1, type TestD1 } from "@/test/app/d1";
+import { createTestD1, insertTestUsers, type TestD1 } from "@/test/app/d1";
 
 import { loadNotesPage } from "./notes-page-data.server";
 import { createNote } from "./queries.server";
@@ -13,6 +13,7 @@ describe("loadNotesPage", () => {
   let testD1: TestD1;
   beforeEach(async () => {
     testD1 = await createTestD1();
+    await insertTestUsers(testD1.d1, [USER_A, USER_B]);
   });
   afterEach(async () => {
     await testD1.dispose();
