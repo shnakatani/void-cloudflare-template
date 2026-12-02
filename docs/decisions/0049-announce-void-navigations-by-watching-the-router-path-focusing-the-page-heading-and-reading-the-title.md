@@ -1,7 +1,7 @@
 # ADR-0049: Void の遷移は router の path の変化で検出し、新しいページの見出しへの focus と title の読み上げで伝える
 
 - Status: Accepted
-- Date: 2026-11-03
+- Date: 2026-12-03
 - 関連: ADR-0026 (読み上げは `announce()` の polite の region に流す)、ADR-0027 (検索条件の変化は件数の通知で伝える)、ADR-0048 (テストでは偽の router で描く)、ADR-0050 (描画の失敗は error boundary で受ける)、ADR-0056 (query で開くダイアログの読み込み中)、ADR-0057 (遷移中の帯)
 
 ## Context
@@ -156,6 +156,8 @@ Gatsby 2019 のテストの、枠についての証言は両方向にある。�
 
 2026-11-03 に Void 1.5.0 で実測すると (下の「実測: chunk の読み込みの失敗」)、遷移の先のページの chunk が読めないと、Void は前のページへ戻し、帯を消すだけで終えた。title・見出し・focus は前のページのままで (戻る・進むでは URL だけが行き先になった)、目で見る利用者にもスクリーンリーダーの利用者にも失敗が伝わらなかった。デプロイで前の版の chunk が消えたあと、開いたままの古いタブで起きる。
 
+Void 1.12 の `deployRecovery` (既定で有効) は、デプロイの場面を Void の側で救う。遷移の要求が送った build と応答の build が違えば、行き先の文書を 1 回開く (Void docs「Pages Routing」の After a deploy、voidzero-dev/void#897)。build が同じまま chunk が読めない場面 (一時的な通信の失敗、build の id が見ない入力の変更) は救わない。2026-12-03 に Void 1.12.2 で測ると (下の「実測: deployRecovery と部品」)、デプロイの場面は部品が無くても行き先が開き、build が同じ場面は部品が無いと 1.5.0 と同じく前のページのまま終わった。`deployRecovery` は既定のまま有効にし、部品は build が同じ場面のために残す。
+
 2026-11-03 時点 (Void 1.5.0) の記録では、経路は次のとおりだった。
 
 | Void 1.5.0 の経路                                                                                                                                                                                      | 出典                                               |
@@ -185,6 +187,7 @@ Gatsby 2019 のテストの、枠についての証言は両方向にある。�
 | 送信では action の URL をそのまま開く                                                                                         | 2026-11-03 の実測では、action の URL の query がダイアログを開く key を運び、保存した行の載った一覧の上に、入力が空のダイアログが開き直った。保存されなかったと読めて、同じ入力をもう一度送らせる                                                                                                                                                              | 却下         |
 | 送信では、送信を始めた時点のページの URL を開く                                                                               | ダイアログから送る送信では、その URL もダイアログを開く key を持ち (ADR-0056)、空のダイアログが開き直る                                                                                                                                                                                                                                                        | 却下         |
 | 送信の chunk の失敗では開かず、`usePageAction` の toast に任せる                                                              | server が書き込みを終えているのに「操作に失敗しました」と伝え、同じ入力の再送を誘う。`usePageAction` は chunk の失敗の `TypeError` を通信の失敗と見分けられない (2026-11-03 の実測)                                                                                                                                                                            | 却下         |
+| Void の `deployRecovery` に任せ、部品を外す                                                                                   | デプロイの場面は救う。build が同じまま chunk が読めない場面では、2026-12-03 の実測 (Void 1.12.2) で、リンクの遷移は前のページのまま、戻るは URL だけが行き先、送信は書き込みの後に「操作に失敗しました」の toast が出た                                                                                                                                        | 却下         |
 | Vite docs の例のとおり `location.reload()` する                                                                               | 2026-11-03 の実測では、Void 1.4.0 は URL を前のページへ戻していたので、開くのは押す前のページになった                                                                                                                                                                                                                                                          | 却下         |
 | event では行き先を覚えるだけにし、Void が遷移を失敗で終えたときだけ開く (redirect で選ばれたページを Void が描けたら開かない) | 公開の口で「失敗で終えた」を見分けられない。`useNavigation()` は失敗も成功も idle で終え、戻る・進むの失敗では `fail` が `routeUrl` を今の URL (行き先) にするので、`useRouter().path` でも見分けられない (ソースからの推論)。見分けられても、選ばれた側の chunk も消えていれば開くのが遅れ、戻る・進むの遷移で読めれば URL が redirect の前の path のまま残る | 成り立たない |
 | 文書ごとに 1 回だけ開き、開いたら同じ文書では開かない                                                                         | 開き始めた文書の読み込みが取り消されると (利用者が読み込みを止めるなど)、同じ文書の次の遷移の失敗では開かず、前のページへ戻るだけになる。遷移ごとに 1 回なら、次の遷移で開く                                                                                                                                                                                   | 却下         |
@@ -235,7 +238,8 @@ HTML の応答に `Cache-Control: no-cache` は足さない。Vite docs の同�
 - 送信の chunk の失敗では、`usePageAction` の toast が文書が替わるまでの間だけ出る (2026-11-03 の実測で、event の 3ms 後に toast と文書の要求)。開くのは action を持つページの path なので、action が redirect した先には着かず、query が持つ絞り込みやダイアログの状態は外れる。Void が redirect の先を公開の口で返すか、chunk の失敗を文書の読み込みに替えたら、redirect の先を開く形に替える
 - 送信が別のページを描き直す応答 (422 など) でそのページの chunk が無いと、開いた文書では欄のエラーと入力が消える。書き込みは起きていない
 - 送信の間の `vite:preloadError` は、送信の先のページの chunk の失敗とみなす。応答の前に届くのは別の import (`React.lazy` の部品など) の失敗だけで、そのときも文書を開き、送信中の要求を捨てる。書き込みが起きたかは、開いた文書の server の状態でしか分からない。送信の間に別の chunk を読む部品を足すと当たる
-- Void が chunk の失敗も文書の読み込みに替えるようになったら、`src/components/chunk-load-error-recovery.tsx` を外す
+- Void が chunk の失敗も文書の読み込みに替えるようになったら、`src/components/chunk-load-error-recovery.tsx` を外す。`deployRecovery` はデプロイの場面だけを替える
+- デプロイの場面では、部品と Void の `deployRecovery` の両方が文書を開く。2026-12-03 の実測では、部品の文書の要求は Void の要求に取り消され、行き先は部品が無いときと同じになった
 - ログインしていない要求へのページに `Last-Modified` か `Cache-Control` の `max-age` を付けるなら、そのページに `Cache-Control: no-cache` も付ける。古い HTML が cache から出ると、消えた chunk を指して最初の描画が止まる
 - 偽の router (ADR-0048) は title の書き換えを再現しない。`src/components/route-announcer.test.tsx` は、新しいページの描画と遷移の完了の間に `document.title` を置き換えて確かめる。title の順序は下の「調査結果」の dev server の実測が持つ
 
@@ -312,6 +316,22 @@ idle に戻った effect で読み上げる形では、続けてブラウザの�
 - 戻るで hash を持つ URL へ戻る場面で、`pushState` で URL を同じ行き先に移してから `location.assign()` すると、文書の要求は 0 回で文書は替わらなかった (hash の無い URL では 1 回で、文書が替わった)
 - 部品を外した build の client の `.js` の合計は 834099 byte、入れた build は 835111 byte だった
 
+### 実測: deployRecovery と部品
+
+2026-12-03、Void 1.12.2 の `vp build` の後の `vp preview` を Playwright 1.65.0 の headless の Chromium 158.0.8127.18 で操作した。デプロイの行は、build A の文書を開いたまま、2 つの認証のページの見出しを変えた build B に入れ替えてから遷移した (A のページの chunk は B で 404 を返し、要求は A の build の id を送り、応答は B の id を返した)。build が同じ行は、chunk の要求を `context.route` で 1 回 abort した。部品なしの列は、`pages/layout.tsx` から部品を一時的に外して build した。時刻は操作からの経過で、各セルは 1 回の測定。`<ページ>` は認証が要るページ、`<ログインのページ>` と `<登録のページ>` は認証のページを指す。
+
+| 場面                                                                                                  | 部品なし                                                                                                                   | 部品あり                                                                                              |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| デプロイの後、リンクで `<ログインのページ>` から `<登録のページ>` へ                                  | 29ms に event、30ms に行き先の文書の要求 (1 本)。B の行き先が開いた                                                        | 30ms に event、31ms に部品の文書の要求、33ms に Void の要求で前者が取り消された。結果は部品なしと同じ |
+| デプロイの後、戻るで `/` へ (middleware が `<ログインのページ>` へ redirect)                          | 26ms に event、41ms に `<ログインのページ>` の文書の要求。B のログインが開いた                                             | 部品が 28ms に `/` を開き、44ms の Void の `<ログインのページ>` の要求に取り消された。結果は同じ      |
+| デプロイの後、ダイアログから保存し、応答が `<ページ>` へ redirect (送信の時点で chunk は読み込み済み) | event は無し。redirect の先の GET が B の id で返り、37ms に文書の要求。行は 1 件                                          | 部品は関わらず、結果は同じ                                                                            |
+| build が同じ。リンクで `<登録のページ>` へ、chunk を 1 回 abort                                       | 40ms に event、41ms に unhandled rejection、文書の要求は 0 本。URL・title・`<h1>` は前のページのまま、focus は押したリンク | 26ms に event、28ms に文書の要求。行き先が開いた                                                      |
+| build が同じ。戻るで `<登録のページ>` へ、chunk を 1 回 abort                                         | URL だけが行き先で、中身は前のページ                                                                                       | 16ms に文書の要求。行き先が開いた                                                                     |
+| build が同じ。ダイアログから保存し、応答の `Location` を `/` に書き換え、ホームの chunk を abort      | 28ms に event、29ms に toast。ダイアログと入力が残り、server には行が入っていた (2 回測って同じ)                           | 30ms に query を除いた `<ページ>` の文書の要求。保存した行の載った一覧が開いた                        |
+| chunk を落とさずに 2 つのページを 10 往復                                                             | 文書の要求は 0 本                                                                                                          | 文書の要求は 0 本                                                                                     |
+
+- 2026-12-03 に読んだ Void 1.12.2 の `dist/pages/client.mjs` の `loadNavigationShell` は、GET の遷移でページの chunk を応答の前に読み始め、build の照合の後に待つ。build が同じで import が失敗すると、`_error` と `_not-found` の境界が無ければ throw し直す。このテンプレートの `pages/` に境界は無い
+
 ## 出典
 
 この ADR が `node_modules/void/docs/` のパスで挙げた Void の docs は、書いた時点に同梱されていた v1.4.0 か v1.5.0 を読んだ (行に版を書いたものはその版。版の無い行は、その行を書いた commit の `package.json` の `void` の版を読んだ。commit は `git blame -w -M` で引く (同じファイルの中で動いた行も、書いた commit まで辿る))。固定した版は `https://github.com/voidzero-dev/void/tree/v<版>/docs` の下の同じパスにある。同梱の `node_modules/void/docs/` は今入っている Void の版のもので、読んだ版と同じ内容とは限らない。
@@ -319,6 +339,8 @@ idle に戻った effect で読み上げる形では、続けてブラウザの�
 - Void docs「Head Management」(v1.12.0。Middleware defaults、Page title templates、Client-side updates): https://github.com/voidzero-dev/void/blob/v1.12.0/docs/guide/pages-routing/head.md
 - Void docs「Pages」の React Runtime: `node_modules/void/docs/reference/api/pages.md`
 - `voidzero-dev/void#140`: https://github.com/voidzero-dev/void/pull/140
+- Void docs「Pages Routing」の After a deploy (v1.12.2。`deployRecovery` の既定と、救わない場面): https://github.com/voidzero-dev/void/blob/v1.12.2/docs/guide/pages-routing/overview.md#after-a-deploy
+- `voidzero-dev/void#897` (`deployRecovery` を足した PR。build の id が見ない入力を挙げる): https://github.com/voidzero-dev/void/pull/897
 - react.dev「useLayoutEffect」の Caveats: https://react.dev/reference/react/useLayoutEffect
 - WCAG Understanding 2.4.1 (Sufficient Techniques に skip link、landmark (ARIA11)、見出し (H69) を並べる): https://www.w3.org/WAI/WCAG22/Understanding/bypass-blocks.html
 - WAI-ARIA APG「Dialog (Modal) Pattern」: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/
