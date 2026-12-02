@@ -26,9 +26,9 @@
 
 ## Decision
 
-**`void.config.ts` の `routing.typedRoutes` を有効にし、`Link`・`router.visit` に渡す行き先を route の型で検査させる。ページの path は定数に 1 か所で持ち、定数の値を `satisfies RoutePath` で生成された route の型に当てる。query や param を持つ URL は、その定数を `routeUrl()` に渡して組む関数に 1 か所で持ち、関数は `RouteUrl` を返す。`Link`・`ButtonLink` の `href`、`router.visit`・`startVisit`・`visitInAction`、`c.redirect` にはそれをそのまま渡す。path の文字列を直に書かない。**
+**`void.config.ts` の `routing.typedRoutes` を有効にし、`Link`・`router.visit`・`c.redirect` に渡す行き先を route の型で検査させる。ページの path は定数に 1 か所で持ち、定数の値を `satisfies RoutePath` で生成された route の型に当てる。query や param を持つ URL は、その定数を `routeUrl()` に渡して組む関数に 1 か所で持ち、関数は `RouteUrl` を返す。`Link`・`ButtonLink` の `href`、`router.visit`・`startVisit`・`visitInAction`、`c.redirect` にはそれをそのまま渡す。path の文字列を直に書かない。**
 
-- path の定数は `export const <名前> = "<path>" satisfies RoutePath;` と書き、`RoutePath` は `void/routes` から `import type` する。ページを動かすか消すと、`void prepare` のあとの `vp check` が定数の行で TS1360 を出す。`Link` に渡さず、守る path の一覧や読み込み中の行き先の比較、redirect の行き先にだけ使う定数は、この型でしか守られない
+- path の定数は `export const <名前> = "<path>" satisfies RoutePath;` と書き、`RoutePath` は `void/routes` から `import type` する。ページを動かすか消すと、`void prepare` のあとの `vp check` が定数の行で TS1360 を出す。`Link` などに渡さず、守る path の一覧や読み込み中の行き先の比較にだけ使う定数は、この型でしか守られない
 - path の定数は、URL を組む関数と別のモジュールに置く。定数のモジュールは、ほかの path の定数と型のほかを import しない。URL を組む関数と守る path の一覧は、その定数を import する。認証の画面の path は `src/features/auth/access.ts` の `HOME_PATH`・`LOGIN_PATH`・`SIGNUP_PATH` が持つ
 - query を持つ URL は、query の名前と値の組み方を持つ関数で、`routeUrl(<定数>, { query })` を呼んで組み、`RouteUrl` (`void/routes`) を返す。呼び出し側で `?` と `&` を連結せず、`encodeURIComponent` で値を符号化しない。値を持たない query の名前は空の文字列を渡し、URL は `?<名前>=` になる
 - `router.visit` にも `routeUrl()` の文字列を渡し、行き先の object (`RouteDestination`) は渡さない。`Link` の `href` は文字列しか受けないので、`Link` と `router.visit` に同じ値を渡せる形にそろえる。遷移を包む関数 (`startVisit`・`visitInAction`) は行き先を `Href` で受ける
