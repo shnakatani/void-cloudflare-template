@@ -34,7 +34,7 @@ loader で DB を読む一覧のページで確かめた (2026-11-02、dev、Voi
 
 ## Decision
 
-**検索の条件は URL の query (`q`) に持つ。入力を debounce し、発火したときと Enter で、条件を書いた一覧の URL へ `{ replace: true, preserveScroll: true }` の visit を始める。loader は一覧の読み込みの失敗と、1 件の行が無いことと読めないことを、throw せずに値で返し、GET の要求には HTTP の status を `c.status()` で付ける。**
+**検索の条件は URL の query (`q`) に持つ。入力を debounce し、発火したときと Enter で、条件を書いた一覧の URL へ `{ replace: true, preserveScroll: true }` の visit を始める。loader は一覧の読み込みの失敗と、1 件の行が無いことと読めないことを、throw せずに値で返し、ページを開く要求 (GET と HEAD) には HTTP の status を `c.status()` で付ける。**
 
 - debounce は入力欄の onChange から呼ぶ (`@tanstack/react-pacer` の `useDebouncer`)。URL を書く原因は打鍵なので、debounce した値を effect で見張って visit しない
 - visit は `src/lib/start-visit.ts` の `startVisit` で始め、決着を待たない
@@ -45,7 +45,7 @@ loader で DB を読む一覧のページで確かめた (2026-11-02、dev、Voi
 - URL から来た条件 (直に開く、戻る・進む) が上限を超えていたら、schema が上限まで code point の境界で切り詰める (ADR-0036)
 - 結果の入れ替わりの読み上げは、ページの effect が props の条件の変化で出す (ADR-0027)
 
-loader が返す値と status は次のとおりにする。ページそのもの (一覧) は在るので、ADR-0050 の `c.notFound()` と throw は使わない。status は GET の要求にだけ `c.status()` で付け、props はそのまま返す (Void docs「Loaders & Props」の Response Status: "Client-side navigation uses the same status, props, and layouts.")。action の応答のページを描くときも Void は同じ context で loader を走らせ (Void 1.12.2 の `respondWithPage` と `pageJsonResponse` は loader が付けた status を応答に使う)、client は非 2xx の action の応答をページを読む前に失敗として投げる (`dist/pages/client.mjs` の `method !== "GET" && !response.ok`)。付けると、区画が失敗したページで書き込みが済んだ action が失敗と伝わるので、action の応答は 200 のままにする。
+loader が返す値と status は次のとおりにする。ページそのもの (一覧) は在るので、ADR-0050 の `c.notFound()` と throw は使わない。status はページを開く要求 (GET と HEAD。Hono は HEAD を GET の route で処理し、`c.req.method` は `HEAD` のまま渡す) にだけ `c.status()` で付け、props はそのまま返す (Void docs「Loaders & Props」の Response Status: "Client-side navigation uses the same status, props, and layouts.")。action の応答のページを描くときも Void は同じ context で loader を走らせ (Void 1.12.2 の `respondWithPage` と `pageJsonResponse` は loader が付けた status を応答に使う)、client は非 2xx の action の応答をページを読む前に失敗として投げる (`dist/pages/client.mjs` の `method !== "GET" && !response.ok`)。付けると、区画が失敗したページで書き込みが済んだ action が失敗と伝わるので、action の応答は 200 のままにする。
 
 | 起きたこと                                            | loader が返す値                                        | 画面                                                 |
 | ----------------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------- |
@@ -84,7 +84,7 @@ loader が返す値と status は次のとおりにする。ページそのも�
 - 目に見える遷移中の印は、root の layout の帯 1 つ (`src/components/navigation-progress.tsx`) と、押したリンクの Spinner が持つ。ページごとの skeleton は置かない。帯は `aria-hidden` で、`"loading"` のときだけ、300ms 遅れて現れる。別のページへの遷移の待ちは ADR-0049 の部品が 1000ms を超えたら「読み込み中」と読み上げ、完了は ADR-0049 の部品と各ページの通知が読み上げる。送信中の印は押した部品の pending が持つ (ADR-0017)
 - 帯の遅れの 300ms に出典は無い。短い読み込みで帯を瞬かせないための値で、検索の入力の debounce と同じ桁に置いた。Nielsen Norman Group「Response Times: The 3 Important Limits」は、0.1 秒を超え 1.0 秒に満たない遅れには特別な表示は要らず、1.0 秒を超えると作業中だと知らせるとする。この値は閾値より短い側にあり、遅れを伸ばしても出典と矛盾しない
 - 失敗の status は 500 か 404 で届く。2026-12-03 に Void 1.12.2 の preview で、Playwright の headless の Chromium 158 で測ると、500 と 404 にしても、文書の要求は静的なページに替わらずページ自身を描き、client の遷移 (リンク、検索の replace の visit、保存のあとの redirect) は文書を読み直さず、読み上げ・focus・ADR-0049 の chunk の失敗からの立て直しも 200 のときと同じだった。変わったのは、応答の status と、Chromium が非 2xx の要求ごとに console に出す "Failed to load resource" だった
-- Void 1.12.2 の `fetchPrefetchPageData` (`dist/pages/client.mjs`) は、prefetch の非 2xx の応答を、`Cache-Control: no-store` の応答と同じく使い捨ての中身として扱う。2026-12-03 の測定ではログインした要求だけを測り、Pages の応答はどれも `no-store` で (Void がセッションか cookie を持つ要求の応答に付ける)、prefetch の扱いは status で変わらなかった。cookie の無い要求で開く公開のページでは、2xx の prefetch は残り、非 2xx は捨てられる (ソースからの推論)
+- Void 1.12.2 の `fetchPrefetchPageData` (`dist/pages/client.mjs`) は、prefetch の非 2xx の応答を、`Cache-Control: no-store` の応答と同じく使い捨ての中身として扱う。2026-12-03 の測定ではログインした要求だけを測り、Pages の応答はどれも `no-store` で (Void がセッションか cookie を持つ要求の応答に付けると見ている。ソースからの推論)、prefetch の扱いは status で変わらなかった。cookie の無い要求で開く公開のページでは、2xx の prefetch は残り、非 2xx は捨てられる (ソースからの推論)
 - 検索語は要求の URL に載るので、Workers Logs の invocation log に残り、trace を取った要求では trace の span にも残る (ADR-0055)
 - `head()` はページを開いたときと検索の visit を分けないので、検索の visit で一覧を読めなかったときも title に「エラー: 」が付く。query だけの遷移なので、遷移の読み上げは title を読まず、focus も動かない。失敗の読み上げはページの effect が出す
 - 再試行は loader 全体を読み直すので、読めた側 (一覧か、開く 1 件) も読み直す

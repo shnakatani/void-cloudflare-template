@@ -62,11 +62,11 @@
 3. ロールの判定は、`src/features/auth/` に user を受けて boolean を返す純粋関数で書き、単体テストを付ける。`role` はコンマ区切りの文字列なので、分割して比べる ([Better Auth docs「Admin」][])
 4. page の loader・action と `routes/` の handler の先頭で、`requireAuth(c)` で読んだ user をその関数に渡す。外れたときの返し方は次の表
 
-| 場所                 | 判定が外れたとき                                                                                                      |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| page の loader       | 権限が無いことを表す値を返し、ページがその説明を描く。URL が指す対象の存在を隠すなら `return c.notFound()` (ADR-0050) |
-| page の action       | `throw new HTTPException(403, { message })`。`usePageAction` の `run` が toast に出す (ADR-0016)                      |
-| `routes/` の handler | `throw new HTTPException(403, { message })`                                                                           |
+| 場所                 | 判定が外れたとき                                                                                                                                                                                                                                                                        |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| page の loader       | 権限が無いことを表す値を返し、ページがその説明を描く。ページを開く要求 (GET と HEAD) の status は `c.status(403)` にする (`docs/guides/data-loading.md`「loader で読めなかったものを返す」の GET と HEAD の条件と同じ)。URL が指す対象の存在を隠すなら `return c.notFound()` (ADR-0050) |
+| page の action       | `throw new HTTPException(403, { message })`。`usePageAction` の `run` が toast に出す (ADR-0016)                                                                                                                                                                                        |
+| `routes/` の handler | `throw new HTTPException(403, { message })`                                                                                                                                                                                                                                             |
 
 - loader で `HTTPException(403)` を throw しない。ページ自身の props で権限が無いことを説明できない。出るのは近い `_error` で、合う `_error` が無ければ例外の応答がそのまま返る ([Void docs「Not Found & Errors」][] の HTTP exceptions)。2026-11-23 時点 (Void 1.11.0) の記録では、`_error` の無いこのテンプレートでは `text/plain` の 403 になっていた (ADR-0065)
 - global の middleware にロールの判定を載せない。path のサブツリーをまるごと 1 つのロールに閉じるときだけ、`src/features/auth/access.ts` の区分を足して redirect し、それでも loader・action・handler の先頭の判定は外さない (ADR-0065)
@@ -170,7 +170,7 @@ middleware と handler の `c.redirect()` は、渡した location に要求の 
 
 ### 認可を global の middleware に載せない理由
 
-認証 (ログインしているか) は要否が path で決まるので、global の middleware が path の区分で判定する (ADR-0053)。認可 (その人に許すか) は要否が loader・action ごとに違う。一律に掛けると、権限が無いことを本人に説明するページまで止まり、path の一覧に足し忘れた経路は public のまま開く。loader・action・handler の先頭で判定すれば、loader は値を返して説明を描け、action と handler は 403 を返せる。比べた案は ADR-0065 にある。
+認証 (ログインしているか) は要否が path で決まるので、global の middleware が path の区分で判定する (ADR-0053)。認可 (その人に許すか) は要否が loader・action ごとに違う。一律に掛けると、権限が無いことを本人に説明するページまで止まり、path の一覧に足し忘れた経路は public のまま開く。loader・action・handler の先頭で判定すれば、loader は値を返して説明を描きながら status を 403 にでき、action と handler は 403 を返せる。比べた案は ADR-0065 にある。
 
 ### action の要求を redirect しない理由
 
