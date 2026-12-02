@@ -63,9 +63,9 @@ baseline の取得漏れは `scripts/checks/integrity/registry-baseline.test.ts`
 ### 追加と削除の基準
 
 追加は機能上の必要 (silent failure の防止、アーキテクチャ上の理由、アクセシビリティ要件) がある場合に限る。
-公式はソース編集を認めているが、見た目を変える手段は `docs/guides/styling-and-tokens.md`「部品の見た目を変える」の順で選ぶ。
+公式はソース編集を認めている (shadcn docs「Introduction」の Open Code) が、見た目を変える手段は `docs/guides/styling-and-tokens.md`「部品の見た目を変える」の順で選ぶ。
 
-例外は公式の優先順位 3 (新規 variant の追加) に乗る場合で、同じ順で variant の段に当たったときである。
+例外は shadcn skill の Customizing Components が挙げる「新しい variant を足す」に乗る場合で、同じ順で variant の段に当たったときである。
 足すときは、その variant が何を表すかと、既存の variant で表せない理由を許容リストの行に書く。
 
 registry に相当する部品が無く、registry の部品へ当てる見た目を 1 つの用途に組み替える部品も、`ui/` に足してよい。
@@ -97,5 +97,6 @@ registry に相当する部品が無く、registry の部品へ当てる見た�
 
 ## 出典
 
-- shadcn のカスタマイズ方針 (ソース編集を含む優先順位): https://ui.shadcn.com/docs/components-json
+- 部品のコードの最上層を書き換えてよい (shadcn docs「Introduction」の Open Code、shadcn 4.23.0): https://github.com/shadcn-ui/ui/blob/shadcn@4.23.0/apps/v4/content/docs/(root)/index.mdx
+- 部品のカスタマイズの手段を built-in の variant、`className`、新しい variant、wrapper の順で選ぶ (shadcn skill「Customization & Theming」の Customizing Components、shadcn 4.23.0): https://github.com/shadcn-ui/ui/blob/shadcn@4.23.0/skills/shadcn/customization.md
 - `components.lock` の提案: https://github.com/shadcn-ui/ui/discussions/10374
