@@ -148,7 +148,7 @@ placeholder を足すときは、次の 2 つを確かめる (ADR-0025)。
 1. 例示か。ラベルの代わりでも、書式や条件の説明でもないか
 2. ラベルが名指していない情報を足していないか
 
-1 を満たし 2 を満たさないものは置いてよい。2 に当たる例示は入力を始めると消えるので、送る前に確かめる必要がある書式は `FieldDescription` にも書く ([WAI Forms Tutorial「Form Instructions」][] の Placeholder text、ADR-0025)。
+1 を満たすものは置いてよい。2 に当たる例示も置いてよいが、入力を始めると消えるので、送る前に確かめる必要がある書式は `FieldDescription` にも書く ([WAI Forms Tutorial「Form Instructions」][] の Placeholder text、ADR-0025)。
 
 ## explanation
 
