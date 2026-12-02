@@ -18,7 +18,7 @@ D1 の schema・migration・query を変える手順と、D1 の上限に収め�
 
 ### schema を変える
 
-1. `db/schema.ts` にアプリの table を書く。列の helper は `void/schema-d1`、`sql` は `void/db` から import する ([Void docs「Database」][] の Schema Definition)。auth の table は書かない。Void が migration に足す ([Void docs「Authentication」の Database and Migrations][]、ADR-0052)。行の持ち主の auth の user を指す列は、`@auth-schema` の `userTable.id` へ `onDelete: "cascade"` で外部キーを張る。持ち主でない user を指す列 (担当者など) と、user を消しても行を残す table (監査の記録など) は、張り方をその列で決める (ADR-0069)
+1. `db/schema.ts` にアプリの table を書く。列の helper は `void/schema-d1`、`sql` は `void/db` から import する ([Void docs「Database」][] の Schema Definition)。auth の table は書かない。Void が migration に足す ([Void docs「Authentication」の Database and Migrations][]、ADR-0052)。行の持ち主の auth の user を指す列は、`@auth-schema` の `userTable.id` へ `onDelete: "cascade"` で外部キーを張る。持ち主でない user を指す列 (担当者など) と、user を消しても行を残す table (監査の記録など) は、張り方をその列で決める。`no action` と `restrict` は、Better Auth が session と account を消したあとで user の削除を止める (ADR-0069 の「検討した選択肢」)
 2. `vp exec void db generate` を打つ。`db/migrations/` に `.sql` が 1 本と、`meta/` の snapshot と journal ができる。2026-11-02 時点 (Void 1.4.0) の記録では、`--name` は渡せなかった (`` `void db generate` does not support --name. `` で止まった)
 3. 生成された `.sql` を読む。[Void docs「void db generate」][] は、作り直しと外部キーの振る舞いを読むよう書く。作り直し (`__new_<table>` への写しと `DROP TABLE`) があれば「table を作り直す migration を扱う」に、既存の table に外部キーの列を足す `ALTER TABLE … ADD … REFERENCES` があれば「外部キーの列を足す」に従う
 4. `db/migrations/` を丸ごと commit する。`meta/` も deploy が schema と比べるので要る ([Void docs「Database」][] の Hand-written migrations)
@@ -50,8 +50,8 @@ drizzle-kit は、SQLite で列の既定値や制約を変えると、table を�
 既存の table に外部キーの列を足すと、drizzle-kit 0.31.11 は `ALTER TABLE … ADD … REFERENCES <table>(<列>)` を生成し、schema に書いた `ON DELETE` の句を落とす (`drizzle-team/drizzle-orm#5619`、2026-12-02 時点で open で、`bug/fixed-in-beta` のラベルが付く)。句が落ちた列は D1 で `NO ACTION` になり、auth の user を指す列なら user の削除が `FOREIGN KEY constraint failed` で失敗する (2026-12-02 に Void 1.12.2 の `void db generate` と Miniflare の D1 で確かめた)。snapshot の側は句を持つので、`db-migrations.test.ts` と deploy の検査は落ちない。
 
 1. 生成された `ALTER TABLE … ADD` の行に、schema に書いた `ON DELETE` の句があるかを見る
-2. 無ければ、その行の `REFERENCES <table>(<列>)` の後ろに schema と同じ句 (`ON DELETE cascade`) を足す。SQL を snapshot に合わせる直しになる
-3. 足した列に user を入れ、その user を消すと行も消えることのテスト (「テストで D1 を使う」) で、当てた migration の振る舞いを確かめる。持ち主の列のテストは、足した列の句を確かめない
+2. 無ければ、その行の `REFERENCES <table>(<列>)` の後ろに schema と同じ句 (`ON DELETE cascade` など) を足す。SQL を snapshot に合わせる直しになる
+3. 足した列に user を入れ、その user を消すと schema の `onDelete` のとおりになることのテスト (「テストで D1 を使う」) で、当てた migration の振る舞いを確かめる。持ち主の列のテストは、足した列の句を確かめない
 
 - 行のある table に足す外部キーの列は、NULL を許す形にする。SQLite は、`ADD` する列に、NOT NULL なら NULL 以外の既定値を、外部キーを検査するときの REFERENCES なら NULL の既定値を求める ([SQLite docs「ALTER TABLE」][] の ADD COLUMN)。2026-12-02 に Miniflare の D1 で、NOT NULL の外部キーの列の `ADD` は、行のある table では `Cannot add a NOT NULL column with default value NULL` で失敗し、空の table では通った。`createTestD1()` は空の D1 に migration を当てるのでテストは通り、行のある D1 (seed を入れた dev、本番) に当てたときに初めて落ちる
 
@@ -150,7 +150,7 @@ it("別のユーザーの行を返さない", async () => {
 ```
 
 - auth の user を指す行を入れるテストは、先に `insertTestUsers(d1, [<user の id>])` (`src/test/app/d1.ts`) で user の行を入れる。D1 は外部キーを検査するので、入れないと `FOREIGN KEY constraint failed` で落ちる (ADR-0069)
-- auth の user を指す列ごとに、その列に入れた user を消すと行も消えることのテストを置く。テストは本物の migration を当てた D1 で走るので、`ON DELETE` の句が落ちた migration を落とす。`db-migrations.test.ts` と deploy の検査は snapshot を比べるだけで、句の落ちを捕まえない (ADR-0069)
+- auth の user を指す外部キーの列ごとに、その列に入れた user を消すと schema の `onDelete` のとおりになる (`cascade` なら行が消え、`set null` なら列が NULL になる) ことのテストを置く。テストは本物の migration を当てた D1 で走るので、`ON DELETE` の句が落ちた migration を落とす。`db-migrations.test.ts` と deploy の検査は snapshot を比べるだけで、句の落ちを捕まえない (ADR-0069)
 - `createTestD1()` は呼ぶたびに空の D1 を Miniflare で作り、`db/migrations/` を journal の順に当てる。auth の table も入る。workerd を起動するので、テストごとに `dispose()` で止める
 - テストの `db` は schema と casing を持たない。アプリの `db` と同じ書き方の query だけが、テストで同じに動く (「`db.query.*` と casing に頼らない理由」)
 - tsconfig の `paths` を変えたあとに module の解決がおかしくなったら、`node_modules/.vitest-cache` を消してから打ち直す。2026-11-02 に Vitest 5.0.5 で、module の cache が前の解決を返し、`paths` を戻しても失敗が続いた

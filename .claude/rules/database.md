@@ -15,7 +15,7 @@ paths:
 
 - schema かルートの `auth.ts` を変えたら `vp exec void db generate` を打ち、生成された `.sql` を読んで `db/migrations/` ごと commit する。auth の table は `db/schema.ts` に書かない (`docs/guides/database.md`「schema を変える」)
 - 生成した migration を手で書き換えない。直すときは `db/migrations/` を HEAD に戻し、schema を直して生成し直す。例外は `-- void:allow-destructive` の 1 行と、外部キーの列を足す `ALTER TABLE` の `ON DELETE` の句だけ (ADR-0069)
-- 行の持ち主の auth の user を指す列は、`@auth-schema` の `userTable.id` へ `onDelete: "cascade"` で外部キーを張る。持ち主でない user を指す列 (担当者など) と、user を消しても行を残す table (監査の記録など) は、張り方をその列で決める (ADR-0069)
+- 行の持ち主の auth の user を指す列は、`@auth-schema` の `userTable.id` へ `onDelete: "cascade"` で外部キーを張る。持ち主でない user を指す列 (担当者など) と、user を消しても行を残す table (監査の記録など) は、張り方をその列で決める。`no action` と `restrict` は、Better Auth が session と account を消したあとで user の削除を止める (ADR-0069)
 - ほかの table から外部キーで指される table (auth の `user` など) を作り直す migration に `-- void:allow-destructive` を足さない。Void のエラー文が足すよう促しても足さない。足すと子の行が消えるか NULL になり、`user` なら session と account も消える。どの table が指されているかは `db/migrations/meta/` の最新の snapshot の `foreignKeys` が持つ (`docs/guides/database.md`「table を作り直す migration を扱う」)
 - 既存の table に外部キーの列を足したら、生成された `ALTER TABLE … ADD` に schema の `ON DELETE` の句があるかを見て、無ければ足す。drizzle-kit 0.31.11 が落とし、schema と migration のずれの検査は捕まえない。行のある table に足す外部キーの列は NULL を許す形にする。NOT NULL は SQLite が拒み、空の D1 に当てるテストでは捕まらない (`docs/guides/database.md`「外部キーの列を足す」)
 - dev の起動ログに `Local database already has application tables but no Void migration history` が出たら `vp exec void db reset` で作り直す。dev は ready になるが migration が当たっていない (`docs/guides/database.md`「dev の D1 を作り直す」)
@@ -29,7 +29,7 @@ paths:
 - 部分一致の検索は `likeContains` (`src/lib/like-pattern.server.ts`) で組み、パターンと `ESCAPE` 句を手で書かない。片方を忘れると `%` `_` `\` を含む入力でだけ黙って結果が変わる (`docs/guides/database.md`「ユーザー入力で部分一致の検索を組む」)
 - 部分一致の検索語は、入力の検証で `fitsContainsPattern` (`src/lib/like-pattern.ts`) に通してから `likeContains` に渡す。D1 は LIKE のパターンを 50 bytes に限り、日本語は 17 文字から超える。超えた値は `likeContains` が throw する (`docs/guides/database.md`「ユーザー入力で部分一致の検索を組む」)
 - ユーザー入力の長さで伸びる `inArray` と複数の行の `insert` は、bound parameter の上限 (1 つの query に 100) より先に入力の検証で止める。互いの結果を使わない複数の書き込みは `db.batch([...])` で送る (`docs/guides/database.md`「D1 の上限に収める」「query を書く」)
-- query のテストは `src/features/<domain>/*.test.ts` に置き、`createTestD1()` の D1 を使い、`dispose()` で止める。auth の user を指す行を入れる前に `insertTestUsers` で user の行を入れ、user を指す列ごとに、その列に入れた user を消すと行も消えるテストを置く。`db/` にはテストを置かない (`docs/guides/database.md`「テストで D1 を使う」)
+- query のテストは `src/features/<domain>/*.test.ts` に置き、`createTestD1()` の D1 を使い、`dispose()` で止める。auth の user を指す行を入れる前に `insertTestUsers` で user の行を入れ、user を指す外部キーの列ごとに、その列に入れた user を消すと schema の `onDelete` のとおりになるテストを置く。`db/` にはテストを置かない (`docs/guides/database.md`「テストで D1 を使う」)
 
 ## 保護と user
 

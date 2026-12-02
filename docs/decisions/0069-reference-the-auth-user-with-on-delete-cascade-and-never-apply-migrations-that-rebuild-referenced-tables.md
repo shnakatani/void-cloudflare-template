@@ -40,7 +40,7 @@
 - 作り直しは `SET NULL` の子の列も NULL にし、`NO ACTION` の子があれば失敗するので、当てない範囲は `ON DELETE` の種類によらず「外部キーで指される table」にする。どの table からも指されない table の作り直しは子の行を巻き込まないので、Void の docs のとおり SQL を読んでから当ててよい
 - Cloudflare docs は作り直しを写しの DB で試して子の行の数を確かめるよう書くが、外部キーを検査する DB では `DROP TABLE` が暗黙の `DELETE` で親の行を消し、外部キーの action を起こす (SQLite「SQLite Foreign Key Support」) ので、CASCADE の子の行は作り直すと消える (上の表)。指される table の作り直しは、試しても消えることを確かめるだけになるので、試さずに当てない
 - 生成した migration を手で書き換えない規範 (ADR-0052) の例外は、この 2 つの書き足しだけにする。Void が止めた migration に足す `-- void:allow-destructive` の 1 行 (Void の docs が SQL のファイルに足すよう示す。外部キーで指される table の作り直しには足さない) と、外部キーの列を足す `ALTER TABLE` に足す `ON DELETE` の句 (SQL を snapshot に合わせる) である
-- `ON DELETE` の句の落ちは、schema と migration のずれの検査 (`db-migrations.test.ts`、deploy) では捕まらない。auth の user を指す列ごとに、本物の migration を当てた D1 で、その列に入れた user を消すと行も消えることのテストを置いて見張る。持ち主の列のテストは、あとから足した列の句を確かめない
+- `ON DELETE` の句の落ちは、schema と migration のずれの検査 (`db-migrations.test.ts`、deploy) では捕まらない。auth の user を指す外部キーの列ごとに、本物の migration を当てた D1 で、その列に入れた user を消すと schema の `onDelete` のとおりになる (`cascade` なら行が消え、`set null` なら列が NULL になる) ことのテストを置いて見張る。drizzle-kit 0.31.11 は `onDelete` の種類によらず句を落とし、持ち主の列のテストは、あとから足した列の句を確かめない
 - 手順は `docs/guides/database.md`「table を作り直す migration を扱う」と「外部キーの列を足す」が持つ
 
 ### 検討した選択肢
@@ -56,7 +56,7 @@
 
 ## Consequences
 
-- Better Auth で user を消すと (`deleteUser` を有効にしたとき、`admin()` の `removeUser`)、その user のアプリの行も消える。持ち主でない user を指す列 (担当者など) と、user を消しても行を残す table (監査の記録など) は、張り方をその列で決める。CASCADE だと、その user を消したときに別の user の行も消える (Cloudflare docs「Define foreign keys」の CASCADE usage)
+- Better Auth で user を消すと (`deleteUser` を有効にしたとき、`admin()` の `removeUser`)、その user のアプリの行も消える。持ち主でない user を指す列 (担当者など) と、user を消しても行を残す table (監査の記録など) は、張り方をその列で決める。`no action` と `restrict` は、Better Auth が session と account を消したあとで user の削除を止める (下の「検討した選択肢」)。CASCADE だと、その user を消したときに別の user の行も消える (Cloudflare docs「Define foreign keys」の CASCADE usage)
 - アプリの table に持ち主の user を指す列を足すときも、同じ形で張り、その列に入れた user を消すと行も消えるテストを置く。行のある table に足す列は NULL を許す形にする。SQLite は外部キーを検査するとき、NOT NULL の外部キーの列の `ADD` を拒み (SQLite「ALTER TABLE」の ADD COLUMN)、空の D1 に当てるテストはこれを捕まえない (`docs/guides/database.md`「外部キーの列を足す」)
 - D1 は外部キーを検査するので、テストでアプリの行を入れる前に user の行を入れる (`docs/guides/database.md`「テストで D1 を使う」)
 - Better Auth・Void・drizzle-kit を上げて `user` の作り直しが出たら、上げることを見送り、Void の issue に報告する。migration を戻しても、deploy と `db-migrations.test.ts` が schema と migration のずれで止める
