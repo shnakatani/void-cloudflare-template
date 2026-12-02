@@ -9,7 +9,7 @@ import { chunkLoadErrorDocumentLoad, loadDocument } from "@/lib/chunk-load-error
  * root の layout の `AppErrorBoundary` の外に置き、DOM を描かない。
  *
  * Void は build が同じまま chunk が読めないと前のページへ戻すだけなので (1.12.2 でも同じ。build が違う応答は Void の
- * `deployRecovery` が文書を開き、そのときはこの部品と両方が開く)、Vite の build が dynamic import の失敗で出す
+ * `deployRecovery` が文書を開く。前の版の chunk が読めない遷移では、この部品と両方が開く)、Vite の build が dynamic import の失敗で出す
  * `vite:preloadError` を受ける。GET の遷移では Void は遷移の開始と同時にページの chunk を読み始め、event はデータの
  * 応答を待たずに届く。送信では応答を受けてから chunk を読む。どちらも event の時点の `useNavigation()` は遷移の開始を
  * 描き終えていて、待っていた遷移を持つ。redirect で別のページが選ばれる GET の遷移でも開き、server の redirect を経て
