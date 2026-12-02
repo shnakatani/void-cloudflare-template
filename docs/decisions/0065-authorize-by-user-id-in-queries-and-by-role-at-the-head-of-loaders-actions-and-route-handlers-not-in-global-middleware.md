@@ -1,7 +1,7 @@
 # ADR-0065: 認可は、行の所有を query の関数の `userId` の条件で、それ以外の条件を loader・action と routes/ の handler の先頭で判定し、global の middleware に載せない
 
 - Status: Accepted
-- Date: 2026-11-03
+- Date: 2026-12-03
 - 関連: ADR-0053 (認証と、global の middleware によるページの保護)、ADR-0054 (query を D1 で、経路を preview で試す)、ADR-0055 (query の関数は `db` と `userId` を引数で受ける)、ADR-0057 (loader は失敗を値で返す)、ADR-0060 (`routes/` の書き込みは user を読んでから)
 
 ## Context
@@ -53,7 +53,7 @@
 - 所有の判定は query の関数のテストで、別の user の `userId` を渡して行が返らないことを確かめる (ADR-0054)。ロールの判定は純粋関数の単体テストで、経路 (loader・action・handler が判定を呼ぶこと) は preview を HTTP で叩いて確かめる
 - 別の user の行への更新と削除の action は、文書の要求でも `X-VoidPages` の要求でも 500 と `public/500.html` を返し、行は変わらず、server のログに query の throw の文言が残った (2026-11-03、Void 1.4.0 の preview を HTTP で叩いた)
 - loader で `userId` を渡し間違えても、型検査も lint も気付かない。別の user の行が読めるかは、preview を HTTP で叩く検査か、dev で 2 人の user を使って確かめる
-- loader が判定の外れを値で返すと、応答は HTTP の 200 で届く (ADR-0057 と同じ)。権限が無いことに server で気付く手掛かりが要るなら、値を返す前に `void/log` の `logger.warn` に残す (ADR-0055)
+- loader が判定の外れを値で返すとき、GET の要求の status は ADR-0057 と同じく `c.status()` で付ける。権限が無いことは 403 にする (Void docs「Loaders & Props」の Response Status の例)。権限が無いことに server で気付く手掛かりが要るなら、値を返す前に `void/log` の `logger.warn` に残す (ADR-0055)
 - 判定の付け忘れを止める機械の仕組みは持たない。loader・action・handler を足したらレビューで見る
 
 ## 出典

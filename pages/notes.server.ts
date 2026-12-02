@@ -15,10 +15,13 @@ import {
 } from "@/features/notes/schema";
 
 // /notes への未ログインの要求は middleware が止める (src/features/auth/access.ts)。requireAuth は user を読み、middleware を抜けた要求も 401 で止める
-// 読めなかったものと無い 1 件は、ページを描いたまま HTTP の status で伝える (notesPageStatus)
+// 読めなかったものと無い 1 件は、ページを描いたまま HTTP の status で伝える (notesPageStatus)。
+// action の応答のページを描くときも Void はこの loader を走らせ、client は非 2xx の action の応答を失敗として扱うので、GET にだけ付ける
 export const loader = defineHandler(async (c) => {
   const page = await loadNotesPage(db, requireAuth(c).id, c.req.query());
-  c.status(notesPageStatus(page));
+  if (c.req.method === "GET") {
+    c.status(notesPageStatus(page));
+  }
   return page;
 });
 

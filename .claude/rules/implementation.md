@@ -112,7 +112,8 @@ lint では見ないのでレビューで見る。
 
 - ページの対象そのものが無いときは、loader で `return c.notFound()` を返す。`throw new HTTPException(404)` は、合う error component の無いこのテンプレートでは例外の応答 (本文が text だけの 404) がそのまま返る (`docs/guides/data-loading.md`「loader で読めなかったものを返す」)
 - ページは在り、その中の区画のデータや開く 1 件を読めない・無いときは、loader で throw せず失敗の値で返し、ページが区画に失敗を描く。throw するとページごと静的な 500 になり、検索欄のような周りも消える (ADR-0057)
-- 失敗の値を返したら、server の `logger.error` に残し、`c.status()` で読めないときは 500、開く 1 件が無いときは 404 にする。props はそのまま返す (`docs/guides/data-loading.md`「loader で読めなかったものを返す」)
+- 失敗の値を返したら、server の `logger.error` に残す (ADR-0057)
+- 失敗の値を返すとき、GET の要求には `c.status()` で読めないなら 500、開く 1 件が無いなら 404 を付け、props はそのまま返す。action の応答に付けると、client が書き込みの済んだ action を失敗として扱う (`docs/guides/data-loading.md`「loader で読めなかったものを返す」)
 - 描画の失敗で周りを残したい区画は `SectionErrorBoundary` で包む。全画面の境界は `pages/layout.tsx` が持つので、ページに足さない (ADR-0050)
 - loader が失敗の値を返した区画の再試行は、`router.refresh()` を `Button` の `onClick` から呼ぶ。`SectionErrorBoundary` の再試行は loader を読み直さない (`docs/guides/data-loading.md`「失敗した画面から再試行する」)
 - 再試行の `router.refresh()` には `{ viewTransition: false }` を渡す。渡さないと、Void の既定で失敗の表示と読み直した画面がクロスフェードで重なる (ADR-0058)
