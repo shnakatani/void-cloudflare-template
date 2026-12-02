@@ -88,4 +88,4 @@ paths:
 ## AGENTS.md
 
 - 手書きの行は 50 行以下を目標、100 行を上限にする。ツールが書き戻すマーカー区間 (`<!--VITE PLUS START-->` 〜 `END` 等) は数えない (`docs/guides/writing-docs.md`「AGENTS.md を書く」)
-- 超えそうなら `paths` 付きで `.claude/rules/` へ分ける。Bash で打つだけの操作の規範の写しは AGENTS.md に残す。`paths` の rules は一致するファイルを読んだときにしか読み込まれない (ADR-0003)
+- 超えそうなら `paths` 付きで `.claude/rules/` へ分ける。Bash で打つだけの操作の規範の写しは AGENTS.md に残す。`paths` の rules は一致するファイルを読み書きしたときにしか読み込まれない (ADR-0003)
