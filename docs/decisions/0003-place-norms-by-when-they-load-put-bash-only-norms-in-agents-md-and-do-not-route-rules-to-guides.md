@@ -56,7 +56,7 @@ rules の外にある文書 (`docs/guides/` の設計ガイド。ADR-0001) へ C
 | skill に置く                                             | skills docs は `paths` を skill を有効にするファイルとするが、一致したときに本文を読み込むかは書いていない。skill の本文は呼ばれたときに読み込まれるという一般の記述から、一致しても Claude が呼ぶまで本文は載らないと推論した (測っていない)。`paths` の rules は一致したときに本文が読み込まれると docs が書くので、規範を載せる確かさで rules に劣る | 却下     |
 | Storybook の docs (MDX) に置く                           | UI 部品に付く文書で、lint・テスト・依存の主題を置けない。agent 向けの機能は "Storybook's AI capabilities are currently in preview."                                                                                                                                                                                                                     | 却下     |
 
-Claude Code に `AGENTS.md` を読ませる形で比べた案は次のとおり。memory docs の「AGENTS.md」の節が挙げる形のうち、テンプレートのファイルで配れるものを比べた。**Project instructions** の設定 (`claude-md-and-agents-md` など) は、project と local の設定ファイルでは無視される ("ignores it in project and local settings files") ので配れない。言葉で `AGENTS.md` を読むよう書く形は、Claude が開くと決めたときだけ読まれる (上の測定と同じ)。
+Claude Code に `AGENTS.md` を読ませる形で比べた案は次のとおり。memory docs の「AGENTS.md」の節が挙げる形のうち、テンプレートのファイルで配れるものを比べた。**Project instructions** の設定 (`claude-md-and-agents-md` など) は、project と local の設定ファイルでは無視される ("ignores it in project and local settings files") ので配れない。言葉で `AGENTS.md` を読むよう書く形は、Claude が開くと決めたときだけ読まれる (上の測定と同じ)。`SessionStart` の hook で `AGENTS.md` を出す形は、同じ節が外すよう書き、Claude Code が直に読むと内容が二重に載る。
 
 | 案                                                              | 評価                                                                                                                                                                                                                                                                                                   | 採否     |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
@@ -68,7 +68,7 @@ Claude Code に `AGENTS.md` を読ませる形で比べた案は次のとおり�
 
 - 規範を足すときは、内容より先に「それが要る場面でファイルを読むか」を決める
 - `CLAUDE.md` には規範を足さない。memory docs は import の下に Claude 専用の指示を足す形も示すが、Claude Code のツールの使い方だけを決める規範の置き場所は rules か `AGENTS.md` と決めている (ADR-0001)。`CLAUDE.md` に足すと置き場所が 3 つに分かれ、人の開発にも効く規範を足せば `AGENTS.md` を読むほかのエージェントに届かない
-- `prepare` の `vp config` が書き換えるのは、Vite+ の印 (`<!--VITE PLUS START-->`) を持つ指示書のファイルだけで、import だけの `CLAUDE.md` は書き換えない。対話の `vp create` と `vp migrate` は、symlink でない `CLAUDE.md` を既にある指示書として見つけ、印が無いので Append か Skip かを尋ねる。既定は Skip で、対話の無い実行は黙って Skip する。Append を選ぶと、Vite+ の節が `AGENTS.md` と `CLAUDE.md` に重なる (vite-plus 1.7.0 の `dist/agent-*.js` と `dist/create/bin.js`、2026-12-03 に読んだ)。symlink のときはこの問いが出なかった
+- `prepare` の `vp config` が書き換えるのは、Vite+ の印 (`<!--VITE PLUS START-->`) を持つ指示書のファイルだけで、import だけの `CLAUDE.md` は書き換えない。対話の `vp create` は、symlink でない `CLAUDE.md` を既にある指示書として見つけ、印が無いので Append か Skip かを尋ね、既定は Skip である。`vp migrate` は、`vite-plus` を依存に持つこのテンプレートでは `--full` か `--agent` を付けたときだけ尋ねる。Append を選ぶと、Vite+ の節が `AGENTS.md` と `CLAUDE.md` に重なる。symlink の `CLAUDE.md` は見つける対象から外れ、尋ねられない (vite-plus 1.7.0 の `dist/agent-*.js` の `detectExistingAgentTargetPaths`、`dist/create/bin.js`、`dist/migration/bin.js` の `collectAgentInstructionPlan`、`dist/config/bin.js`、2026-12-03 に読んだ)
 - `paths` の rules に置いた規範は、一致するファイルを読み書きしない限り効かない。効いていないことはセッションの中からは見えない
 
 ## 出典
