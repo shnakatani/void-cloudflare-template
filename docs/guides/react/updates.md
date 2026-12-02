@@ -8,6 +8,7 @@
 | mutation は Action 層の `action` prop から `usePageAction` で呼び、二重発火は state だけで塞ぐ           | ADR-0016 |
 | ユーザー操作の完了点は機能ごとに選び、ページの action は最後に始めた送信を勝たせる                       | ADR-0017 |
 | 状態の通知は常時 mount の live region に集約し、項目の状態は静的テキストと `aria-disabled` で持つ        | ADR-0026 |
+| 一覧の列幅は列ごとの size と fixed layout で固定し、ボタンの pending の Spinner は label の場所に重ねる  | ADR-0042 |
 
 ## explanation
 
