@@ -1,3 +1,4 @@
+import { userTable } from "@auth-schema";
 import { sql } from "void/db";
 import { check, index, integer, sqliteTable, text } from "void/schema-d1";
 
@@ -7,9 +8,10 @@ export const notes = sqliteTable(
   "notes",
   {
     id: integer("id").primaryKey({ autoIncrement: true }),
-    // auth の user の id。外部キーは張っていない。Void の docs「Authentication」の Querying Authentication Tables は、
-    // `@auth-schema` の `userTable.id` へ張る形を示す (Void 1.11.0)。張るかは別に確かめる
-    userId: text("user_id").notNull(),
+    // auth の user の id。Void の docs「Authentication」の Querying Authentication Tables の形で張り、user を消すと行も消える (ADR-0069)
+    userId: text("user_id")
+      .notNull()
+      .references(() => userTable.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
     body: text("body").notNull().default(""),
     // 暦の日付 (ADR-0031) を YYYY-MM-DD の TEXT で持つ。期日なしは NULL
