@@ -9,7 +9,7 @@
 | placeholder には例示だけを置き、色を専用トークンへ切る                                                                                               | ADR-0025 |
 | フロントで使うスキーマはテーブル定義から作らず、テーブル定義の型と型テストで突き合わせる                                                             | ADR-0034 |
 | ページは URL の変化で作り直さず、取得結果の入れ替わりはページの effect が loader の props の入れ替わりで通知し、直前に通知した条件と同じなら出さない | ADR-0027 |
-| 一覧の上に重ねるダイアログは、一覧のページの query で開き、保存と削除は一覧の絶対 URL へ redirect して条件を保つ                                     | ADR-0056 |
+| 一覧の上に重ねるダイアログは、一覧のページの query で開き、保存と削除は一覧の URL へ redirect して条件を保つ                                         | ADR-0056 |
 
 ## how-to
 
@@ -117,7 +117,7 @@ ADR-0056 に沿って、一覧のページの query で開く追加と編集の�
 | 見つからない・読めない 1 件                                    | `renderDialog` から `StatusDialogContent` に `status` (`not-found` / `load-failed`)、見出し、開いた元の名前を渡す                                                                                                                                                                                                           |
 | キャンセルの `DialogClose`                                     | 保存中は `disabled` を渡す                                                                                                                                                                                                                                                                                                  |
 | `ActionDialogContent` (フォームを持たないなら `DialogContent`) | `finalFocus` に `finalFocusToOpener(<開いた元の名前>)` (`src/lib/dialog-final-focus.ts`) を渡す。開いた元を決められない (URL の id を読めない) ときは `null` を渡し、見出しへ移す                                                                                                                                           |
-| 保存と削除の action                                            | `usePageAction` / `usePageActionForm` で送り、一覧の条件を保った絶対 URL へ redirect する。ページの query は Void が送信に足す (`docs/guides/react/updates.md`「mutation の書き方」)                                                                                                                                        |
+| 保存と削除の action                                            | `usePageAction` / `usePageActionForm` で送り、一覧の条件を保った一覧の URL へ redirect する。ページの query は Void が送信に足す (`docs/guides/react/updates.md`「mutation の書き方」)                                                                                                                                      |
 | 操作中 (削除中など) の行の開くリンク                           | `ButtonLink` の `disabled` を渡す (`docs/guides/styling-and-tokens.md`「外見を層の外へ配る」)                                                                                                                                                                                                                               |
 
 - `QueryDialog` が持つのは、閉じる操作を `closeHref` への遷移にすること (scroll を保ち、クロスフェードにしない)、`blocksClose` の間の停止、閉じ終わるまで直前の中身を描くこと、`dialogKey` が替わったら中身を作り直すこと、開閉で `title` を読み上げること、読み込み中を出すこと (ADR-0056)。Root を自分で書くと、これらを 1 つずつ書き写すことになる

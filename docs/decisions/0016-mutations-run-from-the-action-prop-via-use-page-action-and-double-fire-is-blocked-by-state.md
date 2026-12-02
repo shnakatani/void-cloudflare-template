@@ -118,7 +118,7 @@ mutation は `src/hooks/use-page-action.ts` の `usePageAction` を通し、TanS
 | それ以外の throw (401・403・500・502・通信の失敗) | 生の error を `console.warn` に残し、toast に出して `false`。401 はログインし直しを案内する文言、ほかは固定の文言 | toast は Action の持ち主が unmount した後も出る (2026-11-02 に dev で確認)。境界に任せると、閉じたダイアログや消した行の失敗が消える                                                                  |
 | `onSuccess` の throw                              | `console.error` に残して reject する                                                                              | 書き込みは成功しているので、「操作に失敗しました」の toast は誤りになる。Action の持ち主が unmount していれば、console にだけ残る                                                                     |
 
-ページの URL の query (ダイアログを開く key、絞り込みの条件) は、action の URL に載せない。今のページと同じ path へ送れば Void が足して送り、検証の失敗でもページは同じ query の URL で描き直される (「制約: 検証の失敗は送った URL のページとして描き直され、今のページへの送信には Void がページの query を足す」)。action はページの条件を body ではなく `c.req.query()` で読み、redirect は `new URL(<path>, c.req.url)` の絶対 URL で返す (`docs/guides/auth.md`「redirect を絶対 URL で書く理由」)。
+ページの URL の query (ダイアログを開く key、絞り込みの条件) は、action の URL に載せない。今のページと同じ path へ送れば Void が足して送り、検証の失敗でもページは同じ query の URL で描き直される (「制約: 検証の失敗は送った URL のページとして描き直され、今のページへの送信には Void がページの query を足す」)。action はページの条件を body ではなく `c.req.query()` で読み、redirect は URL を組む関数の値をそのまま `c.redirect` に渡す (ADR-0059)。
 
 ページの query の運び方は次から選んだ。
 

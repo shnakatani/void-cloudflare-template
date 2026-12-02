@@ -28,7 +28,7 @@
 - 守るページは prerender しない。`.md` のページと loader の無い island のページは自動で prerender されるので、守る path の下に置かない (ADR-0053、[Void docs「Edge Prerendering」][])
 - ログイン済みなら開く意味の無い path (ログインと登録の画面) は `GUEST_ONLY_PATHS` に足す。ログイン済みの要求は `/` へ送られる
 - middleware が送るのは画面を開く要求 (`GET`・`HEAD`) だけで、`OPTIONS` (CORS の preflight を含む) は通し、それ以外の method の未ログインの要求は 401 で止める (ADR-0053、「action の要求を redirect しない理由」)。守るページの loader と action も `requireAuth(c)` で user を読む
-- redirect の行き先は `new URL(<path>, c.req.url)` の絶対 URL で渡す (「redirect を絶対 URL で書く理由」)
+- redirect の行き先は、path の定数か URL を組む関数の値をそのまま `c.redirect` に渡し、`new URL()` で包まない。typedRoutes が行き先を検査する (ADR-0059、「redirect の行き先に残る query」)
 
 ### `routes/` に書き込みの handler を足す
 
@@ -148,11 +148,11 @@ printf '\nBETTER_AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" >> .env
 
 ## explanation
 
-### redirect を絶対 URL で書く理由
+### redirect の行き先に残る query
 
-middleware と handler の `c.redirect()` は、渡した location に要求の query を足さない ([Void docs「Redirects」][]: "It sends the location you provide without adding the request query.")。named action の相対の redirect は、action の URL に書いた query (action の名前を除く) を行き先に残す。Void が今のページから足した query は残さない ([Void docs「Rewrites」][] の `c.redirect()`)。2026-11-23 時点 (Void 1.11.0) の記録では、Void が query を足すのは、named action の要求で `/` で始まる path を渡したときだけで、絶対 URL はそのまま送っていた (`runtime/routing/index.ts`)。
+middleware と handler の `c.redirect()` は、渡した location に要求の query を足さない ([Void docs「Redirects」][]: "It sends the location you provide without adding the request query.")。named action の相対の redirect は、action の URL に書いた query (action の名前を除く) を行き先に残す。Void が今のページから足した query は残さない ([Void docs「Rewrites」][] の `c.redirect()`)。ページの query は action の URL に書かない (ADR-0016) ので、行き先は `c.redirect` に渡した値のままになる。2026-12-02 時点 (Void 1.12.2) の記録では、Void が query を足すのは、named action の要求で `/` で始まる path (`//` で始まる値を除く) を渡したときだけで、`URL` の値と絶対 URL はそのまま送っていた (`dist/runtime/routing/index.mjs` の `c.redirect` の上書き)。
 
-絶対 URL で渡すのは、すべての `c.redirect` を 1 つの規範にそろえるためである。相対の path では、named action の URL に query を書いたかどうかで行き先が変わる。相対の path に替えるなら、`location` を絶対 URL で比べる `verify:auth-redirect` も直すことになる。
+2026-12-02 に Void 1.12.2 の dev で、一覧の条件とダイアログを開く query を持つページから送った保存・更新・削除の `Location` は、渡した一覧の URL のままだった。action の URL に query を書き足して送ると、その query が `Location` に残った。
 
 ### 別の origin からの書き込みが止まる仕組み
 
@@ -205,13 +205,13 @@ visit の reject の扱いは、次の案から選んだ。
 
 ## 出典
 
-本文の出典の名前がリンクになっている。名前と URL の対応は、この節のソースにあるリンクの定義が持つ。Void docs はリンクごとに版 (v1.4.0、v1.11.0、v1.12.2) を固定して指す。「Loaders」「Redirects」「Rewrites」「Edge Prerendering」「Not Found & Errors」「Environment variables」は v1.11.0 に固定した。そのうち「Edge Prerendering」「Not Found & Errors」「Environment variables」は、2026-11-24 に原文と照らした。Better Auth docs は 2026-11-02 に読んだ。
+本文の出典の名前がリンクになっている。名前と URL の対応は、この節のソースにあるリンクの定義が持つ。Void docs はリンクごとに版 (v1.4.0、v1.11.0、v1.12.2) を固定して指す。「Loaders」「Edge Prerendering」「Not Found & Errors」「Environment variables」は v1.11.0 に、「Redirects」「Rewrites」は v1.12.2 に固定した。そのうち「Edge Prerendering」「Not Found & Errors」「Environment variables」は、2026-11-24 に原文と照らした。Better Auth docs は 2026-11-02 に読んだ。
 
 [Void docs「Authentication」]: https://github.com/voidzero-dev/void/blob/v1.4.0/docs/guide/auth.md
 [Void docs「Sending Email」]: https://github.com/voidzero-dev/void/blob/v1.4.0/docs/guide/email/sending.md
 [Void docs「Loaders」]: https://github.com/voidzero-dev/void/blob/v1.11.0/docs/guide/pages-routing/loaders.md
-[Void docs「Redirects」]: https://github.com/voidzero-dev/void/blob/v1.11.0/docs/guide/edge/redirects.md
-[Void docs「Rewrites」]: https://github.com/voidzero-dev/void/blob/v1.11.0/docs/reference/api/rewrites.md
+[Void docs「Redirects」]: https://github.com/voidzero-dev/void/blob/v1.12.2/docs/guide/edge/redirects.md
+[Void docs「Rewrites」]: https://github.com/voidzero-dev/void/blob/v1.12.2/docs/reference/api/rewrites.md
 [Void docs「Server Routing」]: https://github.com/voidzero-dev/void/blob/v1.4.0/docs/guide/server-routing.md
 [Void docs「Edge Prerendering」]: https://github.com/voidzero-dev/void/blob/v1.11.0/docs/guide/edge/prerendering.md
 [Void docs「Not Found & Errors」]: https://github.com/voidzero-dev/void/blob/v1.11.0/docs/guide/pages-routing/errors.md#http-exceptions

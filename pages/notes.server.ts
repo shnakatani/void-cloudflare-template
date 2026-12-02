@@ -22,26 +22,25 @@ export type Props = InferProps<typeof loader>;
 export const head = defineHead<Props>((_c, props) => ({ title: notesDocumentTitle(props) }));
 
 /**
- * 保存と削除のあと戻る一覧の絶対 URL。今のページへの送信には Void がページの query を足す
- * (Void docs「Actions & Forms」の Query parameters after submission) ので、q は `c.req.query()` で読める。
- * redirect を絶対 URL で返す理由は `docs/guides/auth.md`「redirect を絶対 URL で書く理由」にある
+ * 保存と削除のあと戻る一覧の URL。今のページへの送信には Void がページの query を足す
+ * (Void docs「Actions & Forms」の Query parameters after submission) ので、q は `c.req.query()` で読める
  */
-function listUrlOf(q: string | undefined, requestUrl: string): URL {
-  return new URL(notesListUrl(v.parse(noteListFilterSchema, { q }).q), requestUrl);
+function listUrlOf(q: string | undefined) {
+  return notesListUrl(v.parse(noteListFilterSchema, { q }).q);
 }
 
 // 保存と削除のあとは q を保った一覧へ redirect し、ダイアログを閉じることと一覧の更新を 1 往復で済ませる
 export const actions = {
   create: defineHandler.withValidator({ body: noteInputSchema })(async (c, { body }) => {
     await createNote(db, requireAuth(c).id, body);
-    return c.redirect(listUrlOf(c.req.query("q"), c.req.url));
+    return c.redirect(listUrlOf(c.req.query("q")));
   }),
   update: defineHandler.withValidator({ body: noteUpdateSchema })(async (c, { body }) => {
     await updateNote(db, requireAuth(c).id, body);
-    return c.redirect(listUrlOf(c.req.query("q"), c.req.url));
+    return c.redirect(listUrlOf(c.req.query("q")));
   }),
   delete: defineHandler.withValidator({ body: noteIdSchema })(async (c, { body }) => {
     await removeNote(db, requireAuth(c).id, body.id);
-    return c.redirect(listUrlOf(c.req.query("q"), c.req.url));
+    return c.redirect(listUrlOf(c.req.query("q")));
   }),
 };
