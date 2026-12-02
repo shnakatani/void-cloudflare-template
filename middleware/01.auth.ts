@@ -1,6 +1,5 @@
-import { HTTPException } from "hono/http-exception";
 import { defineMiddleware } from "void";
-import { getUser } from "void/auth";
+import { getUser, requireAuth } from "void/auth";
 
 import { authGuard, pathAccess } from "@/features/auth/access";
 import type { AppShared } from "@/features/auth/shared";
@@ -19,12 +18,17 @@ export default defineMiddleware(async (c, next) => {
   const user = getUser();
   const guard = authGuard(pathAccess(c.req.path), user !== null, c.req.method);
   switch (guard.kind) {
+    case "require-user-or-redirect":
+      // 未ログインの GET・HEAD を 302 で送る (Void の docs「Auth API」の requireAuth の throwRedirect)
+      requireAuth(c, { throwRedirect: guard.path });
+      break;
+    case "require-user":
+      // 未ログインなら 401。書き込みの要求は redirect しない (ADR-0053)
+      requireAuth(c);
+      break;
     case "redirect":
       // middleware の c.redirect は request の query を足さない (Void の docs「Redirects」)
       return c.redirect(guard.path);
-    case "unauthorized":
-      // handler の requireAuth(c) と同じ応答にする
-      throw new HTTPException(401, { message: "Unauthorized" });
     case "pass":
       break;
     default: {
