@@ -43,7 +43,7 @@
 - `ON DELETE` の句の落ちは、schema と migration のずれの検査 (`db-migrations.test.ts`、deploy) では捕まらない。auth の user を指す外部キーの列ごとに、本物の migration を当てた D1 で、その列に入れた user を消すと schema の `onDelete` のとおりになる (`cascade` なら行が消え、`set null` なら列が NULL になる) ことのテストを置いて見張る。drizzle-kit 0.31.11 は `onDelete` の種類によらず句を落とし、持ち主の列のテストは、あとから足した列の句を確かめない
 - 手順は `docs/guides/database.md`「table を作り直す migration を扱う」と「外部キーの列を足す」が持つ
 
-### 検討した選択肢
+### 検討した選択肢 (行の持ち主の列)
 
 | 案                                                                  | 評価                                                                                                                                                                                                                                                                                                                                        | 採否     |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -56,8 +56,8 @@
 
 ## Consequences
 
-- Better Auth で user を消すと (`deleteUser` を有効にしたとき、`admin()` の `removeUser`)、その user のアプリの行も消える。持ち主でない user を指す列 (担当者など) と、user を消しても行を残す table (監査の記録など) は、張り方をその列で決める。`no action` と `restrict` は、Better Auth が session と account を消したあとで user の削除を止める (下の「検討した選択肢」)。CASCADE だと、その user を消したときに別の user の行も消える (Cloudflare docs「Define foreign keys」の CASCADE usage)
-- アプリの table に持ち主の user を指す列を足すときも、同じ形で張り、その列に入れた user を消すと行も消えるテストを置く。行のある table に足す列は NULL を許す形にする。SQLite は外部キーを検査するとき、NOT NULL の外部キーの列の `ADD` を拒み (SQLite「ALTER TABLE」の ADD COLUMN)、空の D1 に当てるテストはこれを捕まえない (`docs/guides/database.md`「外部キーの列を足す」)
+- Better Auth で user を消すと (`deleteUser` を有効にしたとき、`admin()` の `removeUser`)、その user のアプリの行も消える。持ち主でない user を指す列 (担当者など) と、user を消しても行を残す table (監査の記録など) は、張り方をその列で決める。`no action` と `restrict` は、Better Auth が session と account を消したあとで user の削除を止める (上の「検討した選択肢 (行の持ち主の列)」の `no action` の行と同じ経路)。CASCADE は、その user を消したときに、ほかの user が持ち主の行も消す (Cloudflare docs「Define foreign keys」の CASCADE usage)
+- 持ち主の列は table を作るときに張る。既存の table に足すときも同じ形で張り、その列に入れた user を消すと行も消えるテストを置く。行のある table に足す外部キーの列は、SQLite が NOT NULL を拒む (SQLite「ALTER TABLE」の ADD COLUMN) ので NULL を許す形になり、既存の行は列が NULL のまま残る。その行は `userId` で絞る query (ADR-0065) からどの user にも返らず、user を消しても消えない。上の `set null` の行が却下した、持ち主の無い行と同じ状態である (`docs/guides/database.md`「外部キーの列を足す」)
 - D1 は外部キーを検査するので、テストでアプリの行を入れる前に user の行を入れる (`docs/guides/database.md`「テストで D1 を使う」)
 - Better Auth・Void・drizzle-kit を上げて `user` の作り直しが出たら、上げることを見送り、Void の issue に報告する。migration を戻しても、deploy と `db-migrations.test.ts` が schema と migration のずれで止める
 - 作り直しの migration を当ててしまったら、deploy が出した bookmark で戻す (`docs/guides/deployment.md`「schema を変えて出す」)
