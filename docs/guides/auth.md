@@ -150,7 +150,7 @@ printf '\nBETTER_AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" >> .env
 
 ### redirect の行き先に残る query
 
-middleware と handler の `c.redirect()` は、渡した location に要求の query を足さない ([Void docs「Redirects」][]: "It sends the location you provide without adding the request query.")。named action の相対の redirect は、action の URL に書いた query (action の名前を除く) を行き先に残す。Void が今のページから足した query は残さない ([Void docs「Rewrites」][] の `c.redirect()`)。ページの query は action の URL に書かない (ADR-0016) ので、行き先は `c.redirect` に渡した値のままになる。2026-12-02 時点 (Void 1.12.2) の記録では、Void が query を足すのは、named action の要求で `/` で始まる path を渡したときだけで、`URL` の値と絶対 URL はそのまま送っていた (`dist/runtime/routing/index.mjs` の `c.redirect` の上書き)。
+middleware と handler の `c.redirect()` は、渡した location に要求の query を足さない ([Void docs「Redirects」][]: "It sends the location you provide without adding the request query.")。named action の相対の redirect は、action の URL に書いた query (action の名前を除く) を行き先に残す。Void が今のページから足した query は残さない ([Void docs「Rewrites」][] の `c.redirect()`)。ページの query は action の URL に書かない (ADR-0016) ので、行き先は `c.redirect` に渡した値のままになる。2026-12-02 時点 (Void 1.12.2) の記録では、Void が query を足すのは、named action の要求で `/` で始まる path (`//` で始まる値を除く) を渡したときだけで、`URL` の値と絶対 URL はそのまま送っていた (`dist/runtime/routing/index.mjs` の `c.redirect` の上書き)。
 
 2026-12-02 に Void 1.12.2 の dev で、一覧の条件とダイアログを開く query を持つページから送った保存・更新・削除の `Location` は、渡した一覧の URL のままだった。action の URL に query を書き足して送ると、その query が `Location` に残った。
 
