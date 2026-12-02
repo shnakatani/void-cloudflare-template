@@ -18,6 +18,7 @@
 | client での描画の throw                            | Void の React の tree (`App` と `RouteResource`) は `<Suspense>` だけを持ち、error boundary を持たない。docs は普通の React の error boundary を置くよう書く                   | `@void/react` の `runtime/pages-client.ts`、docs「Loaders & Props」の Handling Deferred State                         |
 | action の 401・403・500 など                       | `useForm` が `useActionState` の中で throw し直し、最も近い error boundary に届く                                                                                              | `@void/react` の `runtime/use-form.ts`、docs「Actions & Forms」                                                       |
 
+- Void 1.12.1 からは、遷移の応答の build が違うと (デプロイの後の古いタブ)、Void が行き先の文書を開く (`deployRecovery`)。build が同じまま chunk が読めないと、2026-12-03 に Void 1.12.2 で測っても、上の表の行と同じく前のページのまま終わった (ADR-0049「実測: deployRecovery と部品」)
 - Void 1.12.2 は、`pages/_not-found` と `pages/_error` の部品を置くと、当たらない URL と loader の失敗をページの layout の中に描く (Void docs「Not Found & Errors」)。比べた結果は「当たらない URL と loader の失敗の受け手」にある
 - `public/404.html` と `public/500.html` は静的な HTML で、layout も React も通らない。アプリの CSS (`src/styles.css` から bundle が作るもの) も読まない
 - 境界が無いと、client の遷移の先の描画の throw で React の root ごと外れる。`#app` は空になり、URL は遷移の前のまま、live region も消えた (下の「調査結果」)
