@@ -9,6 +9,7 @@ paths:
   - "db/**"
   - "email/**"
   - "durable-objects/**"
+  - "tests/**"
 ---
 
 # 型の規律

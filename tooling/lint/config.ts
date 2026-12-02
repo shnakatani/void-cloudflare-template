@@ -369,8 +369,8 @@ export const lintConfig = {
       },
     },
     {
-      // design system の内部 (ui/) だけを適用範囲から外す (ADR-0011 / ADR-0022)
-      files: ["src/**", ".storybook/**", ...VOID_SOURCE_GLOBS],
+      // design system の内部 (ui/) だけを適用範囲から外す (ADR-0011 / ADR-0022)。tests/ のテストにも src/ のテストと同じく当てる
+      files: ["src/**", ".storybook/**", ...VOID_SOURCE_GLOBS, "tests/**"],
       excludeFiles: ["src/components/ui/**"],
       rules: {
         // ScrollArea は器に合わせる角丸だけを呼び出し側に許す (ADR-0011)

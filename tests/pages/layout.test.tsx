@@ -14,7 +14,7 @@ import { UA_VISUAL_TRANSITION_ATTRIBUTE } from "@/lib/ua-visual-transition";
 import { createFakeRouter, VoidRouterProvider } from "@/test/app/void-router";
 import { expectAbsent } from "@/test/assert/absent";
 
-import Layout from "./layout";
+import Layout from "../../pages/layout";
 
 vi.mock("void/client", () => ({ auth: { signOut: vi.fn() } }));
 // 文書を開く口だけを差し替え、テストの iframe の文書を替えない

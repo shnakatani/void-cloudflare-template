@@ -1,5 +1,5 @@
-// Cloudflare Workers だけで動くコードと、Worker のディレクトリ (routes/・middleware/ など) に置いたテスト
-// (Workers の型)。void/env が @cloudflare/workers-types を読み、DOM の型とぶつかるので、ブラウザのコードと同じ
+// Cloudflare Workers だけで動くコードと、tests/ の下の Worker のディレクトリ (tests/routes/・tests/middleware/ など) に
+// 置いたテスト (Workers の型)。void/env が @cloudflare/workers-types を読み、DOM の型とぶつかるので、ブラウザのコードと同じ
 // tsconfig に入れない。*.server.ts(x) は tsconfig.app.json の exclude と揃える (ADR-0047)
 {
   "extends": ["./tsconfig.base.json", "./.void/tsconfig.json", "./tsconfig.paths.json"],
@@ -22,6 +22,20 @@
     "email/**/*.tsx",
     "durable-objects/**/*.ts",
     "durable-objects/**/*.tsx",
+    "tests/routes/**/*.ts",
+    "tests/routes/**/*.tsx",
+    "tests/middleware/**/*.ts",
+    "tests/middleware/**/*.tsx",
+    "tests/crons/**/*.ts",
+    "tests/crons/**/*.tsx",
+    "tests/queues/**/*.ts",
+    "tests/queues/**/*.tsx",
+    "tests/db/**/*.ts",
+    "tests/db/**/*.tsx",
+    "tests/email/**/*.ts",
+    "tests/email/**/*.tsx",
+    "tests/durable-objects/**/*.ts",
+    "tests/durable-objects/**/*.tsx",
     "pages/**/*.server.ts",
     "pages/**/*.server.tsx",
     "src/**/*.server.ts",

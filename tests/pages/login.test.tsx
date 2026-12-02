@@ -8,7 +8,7 @@ import { CREDENTIAL_FIELD_LABELS } from "@/features/auth/credentials";
 import { MUTATION_ERROR_FALLBACK_MESSAGE } from "@/lib/mutation-error";
 import { createFakeRouter, VoidRouterProvider } from "@/test/app/void-router";
 
-import LoginPage from "./login";
+import LoginPage from "../../pages/login";
 
 vi.mock("void/client", () => ({
   auth: { signIn: { email: vi.fn() }, signUp: { email: vi.fn() }, signOut: vi.fn() },

@@ -2,13 +2,15 @@
 
 テストの種別ごとの置き場所と走らせ方、テストの API の import 元、実行環境の制約でテストを止める手順、Vitest の設定の置き場所と、project の足し方・テストでだけ plugin を変える手順・React Compiler を通さない project の範囲・ブラウザと story の project に事前バンドルする依存を足す手順・部品を StrictMode の下で描く設定・テストの並列数、その形にした理由を持つ。`vite.config.ts` へ切り出したファイルを組み込む形と、重い依存を遅らせて読み込む手順は `docs/guides/vite-configuration.md` が持つ。検査スクリプトの project の足し方は `docs/guides/testing/check-scripts.md` が持つ。
 
-| 決定                                                                                                 | ADR      |
-| ---------------------------------------------------------------------------------------------------- | -------- |
-| 開発環境のツールチェーンは mise と Vite+ に寄せる                                                    | ADR-0004 |
-| Vitest の設定は vite.config.ts の test に置き、project は inline に並べて root の設定を継承させる    | ADR-0037 |
-| a11y の自動検査は story を `error` でテーマごとに走らせ、`incomplete` はどちらの層でも合否に入れない | ADR-0028 |
-| story とブラウザテストはアプリと同じく StrictMode の下で描く                                         | ADR-0039 |
-| メモ化は React Compiler に委ね、予防的なメモ化を強制しない                                           | ADR-0014 |
+| 決定                                                                                                               | ADR      |
+| ------------------------------------------------------------------------------------------------------------------ | -------- |
+| 開発環境のツールチェーンは mise と Vite+ に寄せる                                                                  | ADR-0004 |
+| Vitest の設定は vite.config.ts の test に置き、project は inline に並べて root の設定を継承させる                  | ADR-0037 |
+| a11y の自動検査は story を `error` でテーマごとに走らせ、`incomplete` はどちらの層でも合否に入れない               | ADR-0028 |
+| story とブラウザテストはアプリと同じく StrictMode の下で描く                                                       | ADR-0039 |
+| メモ化は React Compiler に委ね、予防的なメモ化を強制しない                                                         | ADR-0014 |
+| tsconfig は実行環境ごとに app・worker・node の 3 つに分け、ルートの tsconfig.json から project references でつなぐ | ADR-0047 |
+| Void の規約のディレクトリは `sourceDir` を設定せずプロジェクトのルートに置き、アプリのコードは `src/` に置く       | ADR-0064 |
 
 ## how-to
 
@@ -16,7 +18,7 @@
 
 壊れる原因が違うテストを同じ project に混ぜない。project が分かれていると、落ちた project の名前から、直す対象がアプリのコードか、スクリプトか、設定と文書かが分かる。
 
-表の `<アプリ>` は、`src/` と、Void の規約のディレクトリでテストを置けるもの (`scripts/lib/void-source-dirs.ts` の `VOID_TEST_DIRS`) のどれかを指す。
+表の `<アプリ>` は、アプリのテストを置く `src/` と `tests/` (`scripts/lib/void-source-dirs.ts` の `APP_TEST_ROOTS`) のどちらかを指す。
 
 | 種別                   | 壊れる原因                   | 置き場所                                            | 実行                                                                                                         |
 | ---------------------- | ---------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -29,21 +31,14 @@
 | 成果物の検査           | ビルド結果に現れる挙動の欠落 | `scripts/checks/runtime/`                           | `vp build` の後に `vp run verify:<name>` (`docs/guides/testing/check-scripts.md`「検査スクリプトを足す」)    |
 
 - `<アプリ>` のテストは、接尾辞で project が決まる。DOM が要るテストは `*.test.tsx` にして browser project で、DOM が要らないテストは `*.test.ts` にして unit project (Node) で走らせる。テストの helper のテストも同じに分ける。集める範囲は、`tooling/test/config.ts` の `unit` の `include` と、`scripts/lib/companion-files.ts` の `BROWSER_TEST_GLOBS` が持つ
-- Void の規約のディレクトリのテストと、テストの helper は、ファイル名を `_` で始めてディレクトリの直下に置く (`pages/_layout.test.tsx`)。2026-11-01 に Void 1.4.0 で実測すると、`_` が無い `pages/layout.test.tsx` は `/layout.test` のページとして build に入り、chunk が出た。ディレクトリごとの扱いは次の表のとおり。「走査と `_` の扱い」の列は 2026-11-02 時点 (Void 1.4.0) の記録で、出典はその版の `packages/void/src/` 以下である
-- テストを置けないディレクトリのコードは、テストできる部分を `src/` に切り出し、そこでテストする。ディレクトリのファイルは `src/` を呼ぶだけにする。2026-11-01 に Void 1.4.0 で実測すると、`durable-objects/x.test.ts` と `durable-objects/_x.test.ts` はどちらも、置くと `vp build` が `"default" is not exported by "durable-objects/_x.test.ts"` で落ちた。単体・ブラウザテストの `include` と coverage は、置けるディレクトリ (`VOID_TEST_DIRS`) だけを集める
-
-| ディレクトリ                   | テスト       | 走査と `_` の扱い (出典)                                                                                                                                                                                                                                                                                                                                        |
-| ------------------------------ | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pages/`                       | `_` で置ける | `pages/scan.ts` の `scanPages` が、パスのどの部分でも `_` で始まるものを外す。`_layouts/` だけは named layout として読むので、その中には置かない。Void の docs の `pages/` の節に記述は無い                                                                                                                                                                     |
-| `routes/`・`crons/`・`queues/` | `_` で置ける | `shared/convention-files.ts` の `isConventionPath` が、`_` で始まる部分を外す (docs の `guide/server-routing.md`・`guide/jobs.md`・`guide/queues.md` にも記述あり)                                                                                                                                                                                              |
-| `middleware/`                  | `_` で置ける | `router/scan.ts` の `parseMiddlewareDefinitions` が、相対パスの先頭が `_` のものだけを外す。`middleware/sub/_x.test.ts` は外れないので、直下に置く                                                                                                                                                                                                              |
-| `email/`                       | `_` で置ける | `router/email.ts` の `parseEmailFiles` が、`/` を含むパス (サブディレクトリ) を読まず、`_` で始まるファイル名 (`_default` を除く) を外す                                                                                                                                                                                                                        |
-| `durable-objects/`             | 置けない     | `durable/scan.ts` の `scanDurableObjectModules` が、`.d.ts` 以外の直下の `.ts` をすべて durable object のモジュールとして読む。`_` を見ない                                                                                                                                                                                                                     |
-| `db/`                          | 置けない     | `cli/db.ts` の `collectSchemaModuleFiles` が `db/schema/` の `.ts` をすべて import し、`drizzle/discover.ts` の `schemaSpecifier` が `./db/schema/*.ts` を Drizzle Kit に渡す。`_` を見ない。`db/` の直下の他のファイルと `db/migrations/` は走査の対象が `schema.ts`・`seed.*`・`*.sql` なので、テストが拾われるかは確かめていない。ディレクトリ単位で置かない |
-
-- アプリのコードが使わない資源のモジュール (`void/kv`・`void/storage`・`void/ai` など) を、テストのファイルで import しない。推論の対象は [Void docs「Resource Inference」][] の Scanned Directories である。2026-11-03 に Void 1.4.0 で実測すると、`pages/_probe.test.ts` だけが `void/kv` を import したとき、`vp build` の `dist/ssr/wrangler.json` の `kv_namespaces` に `KV` が入った。2026-11-03 時点 (Void 1.5.0) の記録では、[Void の `plugin-inference.ts`][] の `inferProjectBindings` は名前の `_` も `.test.` も見ておらず、binding の推論はテストのファイルの import も読んでいた
-- テストでだけ資源のモジュールを使うなら、`void.config.ts` の `inference.bindings` でその binding を `false` にする ([Void docs「Config」][] の `inference.bindings`)。上の probe に `inference: { bindings: { kv: false } }` を足すと、`kv_namespaces` は空になった (2026-11-03、Void 1.4.0)
-- D1 を読む query のテストは、query の関数と同じ `src/features/<domain>/` に `*.test.ts` で置き、unit project で走らせる。D1 は `src/test/app/d1.ts` の `createTestD1()` が Miniflare で作る。`db/` には置かない (上の表。手順は `docs/guides/database.md`「テストで D1 を使う」)
+- `src/` のコードのテストは、コードの隣に置く。Void の規約のディレクトリ (`pages/`・`routes/`・`middleware/` など) のコードのテストとテストの helper は、`tests/` の下に規約のディレクトリの階層を写して置く (`tests/pages/layout.test.tsx`、`tests/middleware/body-limit.test.ts`)。規約のディレクトリの中には置かない。Void がページや route として読む ([Void docs「Testing」][]: "Put tests in `tests/` or beside the code they test in `src/`. Keep them out of convention directories such as `routes/` and `pages/`, where Void would treat them as app routes.")。置き場所を選んだ理由は ADR-0064
+- 規約のディレクトリの中に置いたテストは、ファイル名を `_` で始めても、どの project の `include` (アプリのテストは `src/` と `tests/` だけを集める) にも入らず走らない。`pages/x.test.tsx` は Void がページとして読む
+- `tests/` の下には規約のディレクトリの写しだけを作る。ルートの規約のファイル (`env.ts`・`auth.ts` など) のテストは、テストできる部分を `src/` に切り出してそこで試す。tsconfig の `include` は `tests/` の下の写したディレクトリだけを持ち、`tests/env.test.ts` のようにどの tsconfig にも入らないファイルを `vp check` は知らせない (`docs/guides/placement.md`「tsconfig にファイルを割り当てる」)
+- `tests/` に置くテストの helper も `<名前>.test-helpers.ts(x)` と名付ける。アプリのコードからの import を lint (`no-restricted-imports`) はファイル名の `.test-helpers` で止め、`tests/` というパスでは止めない (`docs/guides/placement.md`「部品専用のテスト helper を置く」)
+- `tests/` の下のテストは、写したディレクトリのコードと同じ tsconfig で型検査する。`tests/pages/` は `tsconfig.app.json`、ほかは `tsconfig.worker.json` が `include` に持つ (ADR-0047)
+- アプリのコードが使わない資源のモジュール (`void/kv`・`void/storage`・`void/ai` など) を、`src/` のテストのファイルで import しない。binding の推論は [Void docs「Resource Inference」][] の Scanned Directories を走査し、`src/` は入るが `tests/` は入らない。2026-12-02 に Void 1.12.2 で実測すると、`void/kv` だけを import するテストを `src/lib/` に置くと、`vp build` の `dist/ssr/wrangler.json` の `kv_namespaces` に `KV` が入った。同じテストを `tests/pages/` に置くと入らなかった
+- `src/` のテストでだけ資源のモジュールを使うなら、`void.config.ts` の `inference.bindings` でその binding を `false` にする ([Void docs「Config」][] の `inference.bindings`)。上の `src/lib/` のテストを置いたまま `inference: { bindings: { kv: false } }` を足すと、`kv_namespaces` に `KV` は入らなかった (2026-12-02、Void 1.12.2)
+- D1 を読む query のテストは、query の関数と同じ `src/features/<domain>/` に `*.test.ts` で置き、unit project で走らせる。D1 は `src/test/app/d1.ts` の `createTestD1()` が Miniflare で作る (手順は `docs/guides/database.md`「テストで D1 を使う」)
 - 種別を足すときは、置き場所と project を対で作る (「project を足す」)
 
 ### テストの API を import する
@@ -297,12 +292,12 @@ story の project の `optimizeDeps` は、次の点で `browser` と違う。�
 
 ## 出典
 
-本文の出典の名前がリンクになっている。名前と URL の対応は、この節のソースにあるリンクの定義が持つ。Vite+ は 1.0.0、Vitest は 5.0.1、Void は 1.5.0 に固定した版を指す。並列数の出典 (`maxWorkers` の docs、`pool.ts`、`resolveProjects.ts`) は Vitest 5.0.5 に、`sequence.groupOrder` の docs は 5.1.0 に固定した。Oxlint docs の「vitest/no-disabled-tests」と「vitest/warn-todo」は、2026-10-06 に原文と照らした。sanity-io/react-rx と starbeamjs/starbeam の設定は、2026-10-05 に読んだ commit に固定した。
+本文の出典の名前がリンクになっている。名前と URL の対応は、この節のソースにあるリンクの定義が持つ。Vite+ は 1.0.0、Vitest は 5.0.1、Void は 1.12.2 に固定した版を指す。並列数の出典 (`maxWorkers` の docs、`pool.ts`、`resolveProjects.ts`) は Vitest 5.0.5 に、`sequence.groupOrder` の docs は 5.1.0 に固定した。Oxlint docs の「vitest/no-disabled-tests」と「vitest/warn-todo」は、2026-10-06 に原文と照らした。sanity-io/react-rx と starbeamjs/starbeam の設定は、2026-10-05 に読んだ commit に固定した。
 
 [Vite+ docs「Test」]: https://github.com/voidzero-dev/vite-plus/blob/v1.0.0/docs/guide/test.md
-[Void docs「Resource Inference」]: https://github.com/voidzero-dev/void/blob/v1.5.0/docs/reference/resource-inference.md
-[Void docs「Config」]: https://github.com/voidzero-dev/void/blob/v1.5.0/docs/reference/config.md
-[Void の `plugin-inference.ts`]: https://github.com/voidzero-dev/void/blob/v1.5.0/packages/void/src/plugin-inference.ts
+[Void docs「Testing」]: https://github.com/voidzero-dev/void/blob/v1.12.2/docs/guide/testing.md
+[Void docs「Resource Inference」]: https://github.com/voidzero-dev/void/blob/v1.12.2/docs/reference/resource-inference.md
+[Void docs「Config」]: https://github.com/voidzero-dev/void/blob/v1.12.2/docs/reference/config.md#inferencebindings
 [Vite+ docs「Migrate」]: https://github.com/voidzero-dev/vite-plus/blob/v1.0.0/docs/guide/migrate.md
 [Vitest docs「Configuring Vitest」]: https://github.com/vitest-dev/vitest/blob/v5.0.1/docs/config/index.md
 [Vitest docs「Test」]: https://github.com/vitest-dev/vitest/blob/v5.0.1/docs/api/test.md
