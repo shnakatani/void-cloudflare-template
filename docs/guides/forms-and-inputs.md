@@ -148,7 +148,7 @@ placeholder を足すときは、次の 2 つを確かめる (ADR-0025)。
 1. 例示か。ラベルの代わりでも、書式や条件の説明でもないか
 2. ラベルが名指していない情報を足していないか
 
-1 を満たし 2 を満たさないものは置いてよい。書式や指示は placeholder でなく `FieldDescription` に書く。
+1 を満たし 2 を満たさないものは置いてよい。2 に当たる例示は入力を始めると消えるので、送る前に確かめる必要がある書式は `FieldDescription` にも書く ([WAI Forms Tutorial「Form Instructions」][] の Placeholder text、ADR-0025)。
 
 ## explanation
 
@@ -265,6 +265,7 @@ Base UI の `Select` は、候補が変わって現在値が候補から消え�
 
 本文の出典の名前がリンクになっている。名前と URL の対応は、この節のソースにあるリンクの定義が持つ。shadcn-ui/lint docs「Rules」は `@shadcn/lint` 0.2.5 に固定した版を指し、2026-11-23 に原文と照らした。valibot docs の「object」と「strictObject」は valibot 1.5.0 に固定した版を指し、2026-11-23 に原文と照らした。
 
+[WAI Forms Tutorial「Form Instructions」]: https://www.w3.org/WAI/tutorials/forms/instructions/
 [TanStack Form docs「Submission Handling」]: https://tanstack.com/form/latest/docs/framework/react/guides/submission-handling
 [valibot docs「Parse data」]: https://valibot.dev/guides/parse-data/
 [TanStack Form docs「FormApi」]: https://tanstack.com/form/latest/docs/reference/classes/FormApi

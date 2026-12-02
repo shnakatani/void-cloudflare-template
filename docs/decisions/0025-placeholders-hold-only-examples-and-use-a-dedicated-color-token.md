@@ -33,7 +33,7 @@ w3c/wcag#4343 が問うているのは「情報を足さない placeholder」を
 
 可視ラベルの代わりに placeholder を使わない。書式・構成・必須条件の説明も置かない。それらは可視ラベルと `FieldDescription` (`src/components/ui/field.tsx`) が持ち、`--foreground` / `--muted-foreground` で 4.5:1 を満たす。
 
-**「何を置くか」と「その色が適合するか」は別の問いで、軸も違う。** 置くものは Carbon (carbon-design-system/carbon#7515) の分類に従い、例示か指示かで分ける。色が免除されるかは w3c/wcag#4343 の軸で、ラベルが名指していない情報を足すかで分かれる。2 つは一致しない。例示でも書式を伝えるもの (`placeholder="Mary Smith"`) は、置いてよいが免除には入らない。その場合この色は不適合になる。どこが不適合かは Consequences が持つ。
+**「何を置くか」と「その色が適合するか」は別の問いで、軸も違う。** 置くものは Carbon (carbon-design-system/carbon#7515) の分類に従い、例示か指示かで分ける。色が免除されるかは w3c/wcag#4343 の軸で、ラベルが名指していない情報を足すかで分かれる。2 つは一致しない。例示でも書式を伝えるもの (`placeholder="Mary Smith"`) は置いてよいが、入力を始めると消えるので、送る前に確かめる必要がある書式は `FieldDescription` にも書く (WAI Forms Tutorial「Form Instructions」の Placeholder text)。
 
 トークンを切る形そのものは ADR-0024「1 つのトークンが用途を兼ねて両立しないときは、狭い側を別トークンへ切る」が持つ。
 
@@ -44,7 +44,7 @@ w3c/wcag#4343 が問うているのは「情報を足さない placeholder」を
 
 ### 段の選択
 
-「背景と 4.5:1」と「入力値と 3:1」を両方課したときに成立する帯と、palette の段 (ADR-0024「値は palette の段に乗せる」) の比。2026-09-21 の実測である。`src/styles.css` がトークンとして宣言している段は `vp run contrast` で測り直せる (`docs/guides/styling-and-tokens.md`「比を測る」)。light の `mist-500` は `--placeholder`、`mist-600` は `--muted-foreground`。dark の `mist-500` は `--placeholder`、`mist-400` は `--muted-foreground` が持つ。light の `mist-400` と dark の `mist-600` はトークンになっていないので、この手段では測れない。
+「背景と 4.5:1」と「入力値と 3:1」を両方課したときに成立する帯と、palette の段 (ADR-0024「値は palette の段に乗せる」) の比。2026-09-21 の実測である。下の表は 2026-09-21 の記録で、測り直すには段の値を一時的にトークンへ置いて `vp run contrast` で測る (`docs/guides/styling-and-tokens.md`「比を測る」)。
 帯の下端は 4.5:1、上端は入力値との 3:1 が保てる限界で、どちらも背景との比で表している。
 
 上端は `vp run contrast` では出せない。解き方は `docs/guides/styling-and-tokens.md`「比を測る」にある。
@@ -56,13 +56,13 @@ w3c/wcag#4343 が問うているのは「情報を足さない placeholder」を
 
 light は `mist-500` だけが帯に入り、下端から 0.11 しか離れていない。
 
-dark の比は入力欄が置かれる面で変わる。上表の dark 行は入力欄をページ直下 (`--background` + `bg-input/30`) に置いた値で、`Dialog` / `Sheet` / `Popover` の中 (`--popover` + `bg-input/30`) では `mist-500` が 3.35 まで下がる。フォームは多くがダイアログの中に出るので、dark の実際の下限はこちらである。`bg-input/30` を載せない素の面ならそれぞれ 4.27 と 3.76 で、入力欄の面が比を押し下げている。light 行に `bg-input/30` が無いのは、`input.tsx` と `textarea.tsx` がこれを `dark:` 限定で付けるためである。入力値との差 (4.43) は面によらないため、下の決定は動かない。
+dark の比は入力欄が置かれる面で変わる。上表の dark 行は入力欄をページ直下 (`--background` + `bg-input/30`) に置いた値で、`Dialog` / `Sheet` / `Popover` の中 (`--popover` + `bg-input/30`) では `mist-500` が 3.35 まで下がる。フォームは多くがダイアログの中に出るので、dark の実際の下限はこちらである。`bg-input/30` を載せない素の面ならそれぞれ 4.27 と 3.76 で、入力欄の面が比を押し下げている。light 行に `bg-input/30` が無いのは、`input.tsx` と `textarea.tsx` がこれを `dark:` 限定で付けるためである。
 
 面ごとに測ることは、規格の定義から導かれる。「面を列挙せよ」と書いた条文は無い (2026-09-21 に勧告本体 / Understanding / Techniques / ACT を検索して不在を確認)。導出元は勧告本体の glossary が `contrast ratio` に付ける note で、Understanding の Key Terms はそれを引き写している。Note 3 / 4 が背景を「そのテキストが通常の利用で実際に載る背景」と定義し、Note 6 が評価対象を "color pairs ... an author would expect to appear adjacent in typical presentation" と複数形で書く。テーマやダイアログの面は typical presentation の側に入るので、Note 6 が続けて免除する "unusual presentations" (UA による色の変更はその例示) には当たらない。
 W3C 自身の推奨値も面に依存する。WAI Forms Tutorial の `::placeholder { color: #767676 }` は "assuming the background of the element is white" と断りがあり、`#ffffff` 上 4.54 に対し `#f4f4f4` 上では 4.13 で割る。
 
 dark は帯に入る段が無い。`mist-400` は入力値との 3:1 を割る側 (2.35) で外れ、`mist-500` は 4.5:1 を割る側で外れる。
-palette の段には、dark で両方を満たす値が無い。light の `mist-500` も、combobox の popup (`--popover` に `--input/30` を `dark:` を付けずに重ねる) の中では 4.32 で 4.5:1 を割る (2026-12-03)。**段の間の、帯の中ほどの値を light と dark で別に置く。** ADR-0024「値は palette の段に乗せる」の例外で、段の規則が避ける「閾値を跨ぐ最小の値」にしないため、下端と上端のどちらからも離す。
+base color (mist) の段で両方を満たすのは、light でも面を広げると無い。light の `mist-500` も、combobox の popup (`--popover` に `--input/30` を `dark:` を付けずに重ねる) の中では 4.32 で 4.5:1 を割る (2026-12-03)。**段の間の、帯の中ほどの値を light と dark で別に置く。** ADR-0024「値は palette の段に乗せる」の例外で、段の規則が避ける「閾値を跨ぐ最小の値」にしないため、下端と上端のどちらからも離す。
 
 | モード | 値                                                       | 帯 (L)       | いちばん低い面の比                                        | 入力値との比 |
 | ------ | -------------------------------------------------------- | ------------ | --------------------------------------------------------- | ------------ |
@@ -75,14 +75,15 @@ Carbon が `$text-placeholder` を 2.55 (light の `--background` 相当) のま
 
 ### 検討した選択肢
 
-| 案                                                 | 入力値との 3:1   | 背景との 4.5:1                                                             | 採否 |
-| -------------------------------------------------- | ---------------- | -------------------------------------------------------------------------- | ---- |
-| **例示専用に `--placeholder` を切る**              | light dark とも  | light dark とも (段の間の値)                                               | 採用 |
-| 段に乗せたまま、dark は `mist-500` で 4.5:1 を割る | light dark とも  | light のみ (2026-12-03 の測定では、light も combobox の popup の中で 4.32) | 却下 |
-| `--muted-foreground` と兼ねたまま                  | light で失う     | light dark とも                                                            | 却下 |
-| dark だけ `mist-400` へ寄せて 4.5:1 を満たす       | dark で失う      | light dark とも                                                            | 却下 |
-| placeholder をやめ `FieldDescription` へ寄せる     | —                | —                                                                          | 却下 |
-| 色に加えイタリックで区別する                       | 色以外の手がかり | 濃くできる                                                                 | 却下 |
+| 案                                                 | 入力値との 3:1                                                                          | 背景との 4.5:1                                                                                  | 採否                                                                                    |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| **例示専用に `--placeholder` を切る**              | light dark とも                                                                         | light dark とも (段の間の値)                                                                    | 採用                                                                                    |
+| 段に乗せたまま、dark は `mist-500` で 4.5:1 を割る | light dark とも                                                                         | どちらも割る (dark はダイアログの中で 3.35、light は combobox の popup の中で 4.32。2026-12-03) | 却下                                                                                    |
+| ほかの色系の段を使う (light の `gray-500` など)    | light は灰色系の 4 段 (`gray-500`・`zinc-500`・`taupe-500`・`mauve-500`) が両方を満たす | dark で両方を満たすのは有彩色の段 (`amber-600` など) だけ (2026-12-03 に palette 全体を測った)  | 却下。base color の mist と色相が揃わず、dark では placeholder に色を持たせることになる |
+| `--muted-foreground` と兼ねたまま                  | light dark とも失う (dark の `mist-400` は 2.35)                                        | light dark とも                                                                                 | 却下                                                                                    |
+| dark だけ `mist-400` へ寄せて 4.5:1 を満たす       | dark で失う                                                                             | light dark とも                                                                                 | 却下                                                                                    |
+| placeholder をやめ `FieldDescription` へ寄せる     | —                                                                                       | —                                                                                               | 却下                                                                                    |
+| 色に加えイタリックで区別する                       | 色以外の手がかり                                                                        | 濃くできる                                                                                      | 却下                                                                                    |
 
 - `--muted-foreground` と兼ねる案は、`--muted` の上の 4.5:1 と例示の区別を 1 つのトークンに同居させられない。上表のとおり light で両立する段が `mist-500` と `mist-600` に割れる
 - dark を `mist-400` にすると placeholder が入力値とほぼ同じ明るさになり、入力済みと誤認する経路が開く。低コントラストより重い
@@ -94,6 +95,7 @@ Carbon が `$text-placeholder` を 2.55 (light の `--background` 相当) のま
 - **この色を見る検査は無い。`vp test run` が緑でも `--placeholder` の値について何も言っていない。** 動かすときの見比べ方は `docs/guides/styling-and-tokens.md`「比を測る」にある
 - 値は light と dark で別に置き、どちらも帯の中ほどにある。`--background`・`--foreground`・`--popover`・`--card`・`--sidebar`・`--input` のどれかを動かしたら、帯を測り直す
 - dark の帯は 63.4%〜65.8% と狭く、入力値との 3:1 の余裕は 0.13 である
+- 満たすのは、測った面 (`--background`・`--popover`・`--card`・`--sidebar` と、それに `--input/30` を重ねた面) だけである。dark の `--muted`・`--secondary`・`--accent` に `--input/30` を重ねた面では 3.94〜3.97 で 4.5:1 を割り、mist の段の間のどの値でも入力値との 3:1 と両立しない (2026-12-03)。入力欄をこれらの面に置くと割る
 - 消費者は `src/components/ui/input.tsx` と `src/components/ui/textarea.tsx` の `example-placeholder`。registry からの乖離として ADR-0020 の許容リストが行を持つ
 - `--placeholder` は `@theme inline` へ通していない。当て方は `docs/guides/styling-and-tokens.md`「placeholder の色を当てる」にある
 - **消費側からの上書きが決定的でない。** `cn` が `@utility` で作った class を知らなかったためで (2026-09-21、`cn` 0.2.6)、詳細は `docs/guides/styling-and-tokens.md`「placeholder の色を当てる」にある。registry の `placeholder:text-muted-foreground` なら、同じ版の `cn` は確実に落としていた。2026-09-21 時点で上書きしている消費側は無い。`grep -rn 'placeholder:text-' src/ --include='*.tsx'` が返すのは `select.tsx` の `data-placeholder:text-muted-foreground` 1 件だけで、これは `Input` / `Textarea` の口ではない
@@ -115,3 +117,4 @@ Carbon が `$text-placeholder` を 2.55 (light の `--background` 相当) のま
 - Understanding SC 1.4.3 (Intent が placeholder を名指しで含める。丸めるなの note もここ): https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html
 - WCAG 2.2 勧告本体 `contrast ratio` の Note 3 / 4 / 6 (測る背景の定義と color pairs): https://www.w3.org/TR/WCAG22/#dfn-contrast-ratio
 - 値が空の入力欄を要素の `color` で測り、基準に届かなければ incomplete にする変更 (`::placeholder` の色は評価しない): https://github.com/dequelabs/axe-core/pull/5359
+- WAI Forms Tutorial「Form Instructions」の Placeholder text (入力を始めると消え、送る前に確かめにくくなる。2026-12-03 に読んだ): https://www.w3.org/WAI/tutorials/forms/instructions/

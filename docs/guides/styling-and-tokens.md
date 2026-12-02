@@ -161,7 +161,7 @@ vp run contrast --theme dark --bg '--popover' --bg '--input/30' --fg '--placehol
 
 - 値に `{` を含む宣言 (`--shadow-preset: { x: 1px };`) を `:root` / `.dark` へ書くと、そのテーマの表ごと throw してどの対も測れなくなる。入れ子のブロックと区別していないためで、正しい宣言も弾く
 - 測る対は呼ぶときに渡す。対の一覧は持たない。一覧を持つと、列挙漏れと、一覧が実際の描画と食い違う乖離の 2 つを抱え、どちらも検出する手段が無い
-- `--placeholder` の色を見る検査は無い。動かすときは light と dark の両方で、placeholder を入力欄の背景と、値を入れた同じ欄の文字の 2 つに人が見比べる。値は light と dark で別に、帯の中ほどに置いている。`--background`・`--foreground`・`--popover`・`--card`・`--sidebar`・`--input` のどれかを動かしたら帯を測り直す (ADR-0025)
+- `--placeholder` の色を見る検査は無い。動かすときは light と dark の両方で、placeholder を入力欄の背景と、値を入れた同じ欄の文字の 2 つに人が見比べる。`--background`・`--foreground`・`--popover`・`--card`・`--sidebar`・`--input` のどれかを動かしたら、ADR-0025 の帯を測り直す
 
 ### 実在の対を story で描く
 
@@ -294,6 +294,7 @@ ADR-0024 の Context は、上流生成物の値を oklch から sRGB へ変換�
 | ADR-0024 の Context の上流既定値の表                             | 種別 B。本リポジトリのトークンではないので再計算できない                                      |
 | ADR-0024 の palette の hue 表                                    | どの hue を 1 段下げるかの論証そのもの。上流 palette の値なので本リポジトリの変更では動かない |
 | ADR-0025 の帯の表                                                | 数値が消えると、帯に入る段がどれかを追試できない                                              |
+| ADR-0025 の値と帯 (L) の表                                       | 帯の中ほどに置いたことを、比と帯の端から確かめる                                              |
 | `src/components/parts/segmented-radio-group.test.tsx` の回帰の値 | 過去の観測として固定したもの                                                                  |
 | `src/styles.css` の段を選んだ理由のコメント                      | 種別 B。上流が生成した段 (blue-700 / mist-500 / blue-800) の比で、本リポジトリの値ではない    |
 
