@@ -35,10 +35,14 @@ const DOCUMENT_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD"]);
  */
 const OPTIONS_METHOD = "OPTIONS";
 
-/** middleware が要求に取る扱い。`redirect` は `path` へ送り、`unauthorized` は 401 で止め、`pass` は通す */
+/**
+ * middleware が要求に取る扱い。`require-user-or-redirect` は未ログインなら `path` へ送り、`require-user` は未ログインなら
+ * 401 で止める。どちらも Void の `requireAuth` が判定する。`redirect` はログインの有無によらず `path` へ送り、`pass` は通す
+ */
 export type AuthGuard =
+  | { readonly kind: "require-user-or-redirect"; readonly path: RoutePath }
+  | { readonly kind: "require-user" }
   | { readonly kind: "redirect"; readonly path: RoutePath }
-  | { readonly kind: "unauthorized" }
   | { readonly kind: "pass" };
 
 const PASS: AuthGuard = { kind: "pass" };
@@ -56,8 +60,9 @@ export function authGuard(access: PathAccess, signedIn: boolean, method: string)
   const opensDocument = DOCUMENT_METHODS.has(method);
   switch (access) {
     case "protected":
-      if (signedIn) return PASS;
-      return opensDocument ? { kind: "redirect", path: LOGIN_PATH } : { kind: "unauthorized" };
+      return opensDocument
+        ? { kind: "require-user-or-redirect", path: LOGIN_PATH }
+        : { kind: "require-user" };
     case "guest-only":
       return signedIn && opensDocument ? { kind: "redirect", path: HOME_PATH } : PASS;
     case "public":

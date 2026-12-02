@@ -28,14 +28,14 @@ describe("pathAccess", () => {
 });
 
 describe("authGuard", () => {
-  const login: AuthGuard = { kind: "redirect", path: LOGIN_PATH };
+  const login: AuthGuard = { kind: "require-user-or-redirect", path: LOGIN_PATH };
   const home: AuthGuard = { kind: "redirect", path: HOME_PATH };
   const pass: AuthGuard = { kind: "pass" };
-  const unauthorized: AuthGuard = { kind: "unauthorized" };
+  const requireUser: AuthGuard = { kind: "require-user" };
 
   it.each<[PathAccess, boolean, AuthGuard]>([
     ["protected", false, login],
-    ["protected", true, pass],
+    ["protected", true, login],
     ["guest-only", false, pass],
     ["guest-only", true, home],
     ["public", false, pass],
@@ -47,17 +47,20 @@ describe("authGuard", () => {
   it.each<[string, AuthGuard]>([
     ["GET", login],
     ["HEAD", login],
-    ["POST", unauthorized],
-    ["PUT", unauthorized],
-    ["PATCH", unauthorized],
-    ["DELETE", unauthorized],
+    ["POST", requireUser],
+    ["PUT", requireUser],
+    ["PATCH", requireUser],
+    ["DELETE", requireUser],
     ["OPTIONS", pass],
   ])("未ログインの protected への %s は %o", (method, expected) => {
     expect(authGuard("protected", false, method)).toEqual(expected);
   });
 
+  it("ログイン済みの protected への POST も user を求める", () => {
+    expect(authGuard("protected", true, "POST")).toEqual(requireUser);
+  });
+
   it.each<[PathAccess, boolean]>([
-    ["protected", true],
     ["guest-only", false],
     ["guest-only", true],
     ["public", false],
