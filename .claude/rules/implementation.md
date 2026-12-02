@@ -91,7 +91,7 @@ lint では見ないのでレビューで見る。
 - アプリのページへ遷移する `Link`・`ButtonLink` の `href`、`router.visit`・`startVisit`・`visitInAction` に path の文字列を直に書かず、path の定数か URL を組む関数を渡す。直に書くと同じ path の字面が散り、ページを動かすと全部を書き直すことになる (ADR-0059)
 - path の定数は `"<path>" satisfies RoutePath` (`void/routes` の型) で書く。当てないと、守る path の一覧にだけ使う定数は、ページを動かしたあとも古い path のまま型検査を通る (ADR-0059)
 - ページを足す・動かす・消したら、`vp exec void prepare` を打つか dev server を起動してから `vp check` を打つ。`vp check` は route の型を作り直さず、古い型のまま通る (ADR-0059)
-- `requireAuth(c, { throwRedirect })` の `throwRedirect` は typedRoutes が検査しないので、path の定数を渡す (ADR-0059)
+- `requireAuth(c, { throwRedirect })` の `throwRedirect` は typedRoutes が検査しないので、path の定数か `RoutePath` の型を持つ値を渡す (ADR-0059)
 - `c.redirect` には、path の定数か URL を組む関数の値をそのまま渡し、`new URL()` で包まない。`URL` の値は typedRoutes が検査しない (ADR-0059)
 - query を持つ URL は、path の定数を `routeUrl(<定数>, { query })` (`void/routes`) に渡して組む関数で組み、呼び出し側で `?` と `&` を連結しない。関数は `RouteUrl` を返す (ADR-0059)
 - `tsconfig.paths.json` に `void/routes` の `paths` を写さない。unit project で `void/routes` が `.d.ts` に解決し、`routeUrl is not a function` で壊れる (ADR-0047)
