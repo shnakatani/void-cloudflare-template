@@ -21,7 +21,9 @@ paths:
 ## Node.js の版
 
 - `devEngines.runtime` の Node.js の版は `package.json` を直接書き換えて変え、`vp env pin` で書かない。`vp env pin` は範囲を渡しても exact の版に解決して書く (ADR-0004)
-- `devEngines.runtime` は `name` と `version` だけにする。`pnpm-workspace.yaml` の `runtimeOnFail: ignore` と `pmOnFail: ignore` を外さない。外すと pnpm が Node.js か pnpm の版を扱い、`runtimeOnFail` が無いと引数なしの `vp update` が `devEngines.runtime` を exact の版に書き換える (ADR-0004)
+- `pnpm-workspace.yaml` の `runtimeOnFail: ignore` を外さない。外すと、引数なしの `vp update` が `devEngines.runtime` を exact の版に書き換える (ADR-0004)
+- `pnpm-workspace.yaml` の `pmOnFail: ignore` を外さない。外すと、pnpm が `packageManager` と違う版へ自分で切り替え直す (ADR-0004)
+- `devEngines.runtime` に `onFail: "ignore"` を書かない。Vite+ が予定する `onFail` の意味では、宣言が飛ばされる (ADR-0004)
 
 ## script とタスク
 
