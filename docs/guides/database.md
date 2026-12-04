@@ -86,7 +86,6 @@ drizzle-kit は、SQLite で列の既定値や制約を変えると、table を�
 
 - query の関数は `src/features/<domain>/` の `*.server.ts` に置き、`db` と `userId` を引数で受ける。`pages/*.server.ts` は `getUser()` か `requireAuth(c)` で読んだ user と `db` を渡すだけにする (ADR-0055)
 - `db` と operator (`eq`・`and` など) は `void/db` から import する。`drizzle-orm` を直接 import しない ([Void docs「Database」][] の Querying)
-- `db.query.*` (relational query) を使わず、`db.select()`・`db.insert()`・`db.update()`・`db.delete()` で書く。`db` の型は schema を持たず、`db.query.*` に型が付かない (「`db.query.*` に頼らない理由」)
 - ユーザーの行は、読み出しも更新も削除も `where` で `userId` に絞る。更新と削除は `and(eq(<table>.id, id), eq(<table>.userId, userId))` にする。Void の docs (v1.12.0) に、ログイン中のユーザーで行を絞る仕組みは無い
 - 読み出した行は、読み出し口で valibot のスキーマの `v.safeParse` に通す (ADR-0013)
 - 互いの結果を使わない複数の書き込みは `db.batch([...])` で 1 回にまとめて送る ([Void docs「D1 (SQLite)」][] の Batch Operations)。batch は transaction で、途中の文が失敗すると全体を戻す ([Cloudflare docs「D1 Database」][] の batch)。別々に `await` すると、途中で失敗したときに前の文だけが残る
@@ -193,14 +192,6 @@ D1 の結果の `meta.served_by_primary` は、その query を処理した inst
 - コードを足さずに傾向だけを見るなら、Cloudflare の dashboard の D1 の metrics で、要求を処理した region の内訳を見る ([Cloudflare docs「Global read replication」][] の Observability)
 
 ## explanation
-
-### `db.query.*` に頼らない理由
-
-`db` の型は schema を持たない。`void/db` の `paths` は写さない。2026-11-02 に Void 1.4.0 で写すと、unit project で `void/db` が `.d.ts` に解決して実行時に壊れた (ADR-0047)。型は package の `DrizzleD1Database` になる。2026-12-03 に Void 1.12.2 で `db.query.<table>` を書くと、`vp check` は `Property '<table>' does not exist on type 'DrizzleTypeError<"Seems like the schema generic is missing - did you forget to add it to your DB type?">'` で止めた。
-
-実体は schema を持つ。アプリでは、`void/db` は Void の plugin が差し替える virtual module で、drizzle に schema と `database.casing` を渡す。テストでも、テストの分岐が `voidPlugin()` を残すので、同じ virtual module に解決する (`docs/guides/testing/configuration.md`「テストの分岐で残す plugin と外す plugin」)。2026-12-03 に Void 1.12.2 で、`createTestD1()` の `db` が schema を持ち、`database.casing` に `"snake_case"` を足すと drizzle の列名の変換が snake_case になることを確かめた。
-
-`db.query.*` は実行時には動くが、型の検査を通らない。query builder で書くと、アプリとテストと型の 3 つで同じに動く。
 
 ### 部分一致の検索を D1 で確かめる理由
 

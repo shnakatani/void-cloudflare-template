@@ -53,7 +53,6 @@ Void は D1 と drizzle を組み込んで持つ。仕組みは次のとおり�
 
 ## Consequences
 
-- `db` の型は schema を持たない。`void/db` の `paths` を写さないので、型は package の `DrizzleD1Database` (schema なし) になる (ADR-0047)。実体はアプリでもテストでも schema を持つが、`db.query.*` は型の検査を通らない。query は query builder で書く
 - schema かルートの `auth.ts` (auth の plugin を含む) を変えたら、`vp exec void db generate` を打って生成された `.sql` を読み、`db/migrations/` ごと commit する。手順は `docs/guides/database.md`「schema を変える」
 - 2026-11-02 の Void 1.4.0 では、migration を入れる前に dev を起動して auth の table ができた D1 で、dev の起動ログに `Local database already has application tables but no Void migration history` が出た。dev は ready になったが、migration の適用はその error で止まった。この error が出たら `vp exec void db reset` で作り直す
 - `db-migrations.test.ts` は `void db generate` を spawn するので、integrity のテストの中で時間がかかる。テストに長い timeout を持たせている
