@@ -92,10 +92,10 @@
   /* ::placeholder 疑似要素に載る例示テキスト専用 (ADR-0025)。`@theme inline` へ通さず
      下の `@utility example-placeholder` だけで露出させる。通すと text-placeholder や
      data-placeholder:text-placeholder まで生成され、select の実テキストへ当てられる。
-     そこは WCAG 1.4.3 が掛かり、dark の `--background` へ `--input/30` を重ねた上では割る
+     そこは WCAG 1.4.3 が掛かる実テキストで、この値はその用途の比を保証しない
      (`vp run contrast` で測る。docs/guides/styling-and-tokens.md「比を測る」)。公式も、utility を生やさない値は
      @theme でなく :root へ置くとしている (tailwindcss.com/docs/theme) */
-  --placeholder: oklch(56% 0.021 213.5); /* mist-500 */
+  --placeholder: oklch(52% 0.02 213.4); /* mist-600 と mist-500 の間。帯の中ほど (ADR-0025) */
   --accent: oklch(0.963 0.002 197.1);
   --accent-foreground: oklch(0.218 0.008 223.9);
   --destructive: oklch(44.4% 0.177 26.899); /* red-800。tint の上の文字 */
@@ -135,8 +135,8 @@
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.275 0.011 216.9);
   --muted-foreground: oklch(0.723 0.014 214.4);
-  /* --placeholder は light と同値 (mist-500) のため再宣言しない。2 箇所に同じ値を置くと
-     片方だけ動かせてしまい、それを見る検査が無い (ADR-0025)。適用範囲は :root 側の注記 */
+  /* 適用範囲は :root 側の注記 */
+  --placeholder: oklch(64.5% 0.017 214); /* mist-500 と mist-400 の間。帯の中ほど (ADR-0025) */
   --accent: oklch(0.275 0.011 216.9);
   --accent-foreground: oklch(0.987 0.002 197.1);
   --destructive: oklch(80.8% 0.114 19.571); /* red-300 */
