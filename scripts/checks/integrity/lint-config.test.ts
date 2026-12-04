@@ -3,7 +3,8 @@ import { resolve } from "node:path";
 
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
-import viteConfig from "../../../vite.config";
+// vite.config.ts は import しない (docs/guides/testing/configuration.md「設定の落とし穴」)
+import { lintConfig } from "../../../tooling/lint/config";
 import { companionGlobs } from "../../lib/companion-files";
 import { REPO_ROOT } from "../../lib/repo-root";
 
@@ -245,9 +246,9 @@ describe("書いた設定が解決後も残っている", () => {
     // oxlint 1.94.0 で、top-level の JS plugin のルールは "off" にすると出力から消え、ここで落ちた。
     // JS plugin のルールはカテゴリでは有効にならず (同じ日に、カテゴリをすべて deny にしても shadcn/* は
     // rules に出なかった)、キーを消せば無効になる。無効にするときは "off" と書かずにキーを消す
-    const written = Object.keys(viteConfig.lint?.rules ?? {});
+    const written = Object.keys(lintConfig.rules);
     if (written.length === 0) {
-      throw new Error("vite.config.ts の lint.rules を読めていない");
+      throw new Error("tooling/lint/config.ts の lintConfig.rules を読めていない");
     }
     const printed = new Set(Object.keys(printedConfig.rules));
     const missing = written.filter((rule) => {

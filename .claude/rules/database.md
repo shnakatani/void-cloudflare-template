@@ -25,7 +25,7 @@ paths:
 ## query
 
 - query の関数は `src/features/<domain>/` の `*.server.ts` に置いて `db` と `userId` を引数で受け、`pages/*.server.ts` は `getUser()` か `requireAuth(c)` で読んだ user と `db` を渡すだけにする (ADR-0055)
-- `db.query.*` を使わず、`db.select()` などの query builder で書く。列の SQL の名前は schema で明示し、`database.casing` に頼らない。テストの `db` は schema も casing も持たない (`docs/guides/database.md`「query を書く」)
+- `db.query.*` を使わず、`db.select()` などの query builder で書く。`db` の型は schema を持たない (`docs/guides/database.md`「query を書く」)
 - ユーザーの行は、読み出し・更新・削除のすべてで `where` を `userId` に絞る。更新と削除は `and(<id の一致>, <userId の一致>)` にする (`docs/guides/database.md`「query を書く」)
 - 部分一致の検索は `likeContains` (`src/lib/like-pattern.server.ts`) で組み、パターンと `ESCAPE` 句を手で書かない。片方を忘れると `%` `_` `\` を含む入力でだけ黙って結果が変わる (`docs/guides/database.md`「ユーザー入力で部分一致の検索を組む」)
 - 部分一致の検索語は、入力の検証で `fitsContainsPattern` (`src/lib/like-pattern.ts`) に通してから `likeContains` に渡す。D1 は LIKE のパターンを 50 bytes に限り、日本語は 17 文字から超える。超えた値は `likeContains` が throw する (`docs/guides/database.md`「ユーザー入力で部分一致の検索を組む」)
