@@ -62,9 +62,8 @@ peerDependencyRules:
 
 # ===== このテンプレートが追加 (vp migrate が書かない) =====
 
-# pnpm と Node.js の版は Vite+ が packageManager と devEngines.runtime から選ぶ。pnpm に切り替えさせない (ADR-0004)
-# runtimeOnFail は置かない。pnpm が vp add・vp remove・vp update (引数なしと '!node') で package.json に書き足す。
-# devEngines.runtime に onFail が無ければ、pnpm は Node.js を扱わない (ADR-0004)
+# pnpm と Node.js の版は Vite+ が packageManager と devEngines.runtime から選ぶ。pnpm に Node.js を扱わせず、pnpm の版も切り替えさせない (Vite+ docs「Environment」、ADR-0004)
+runtimeOnFail: ignore
 pmOnFail: ignore
 
 # 依存が同梱する agent skill を pnpm に link させない。Void の skill は git で持つ symlink で、TanStack の skill は AGENTS.md の Intent で読む

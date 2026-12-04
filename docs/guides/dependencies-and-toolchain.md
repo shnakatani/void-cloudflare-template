@@ -53,8 +53,7 @@ commit のたびに、`vp staged` が `vite.config.ts` の `staged` のコマン
 - 依存は `vp add` / `vp remove` で足し外す ([Vite+ docs「Package Management」][] の「Add and Remove」)。素の `pnpm` / `npm` / `yarn` で足し外さない。理由は「入口を `vp` にそろえる理由」にある
 - `vp` が中継しないサブコマンドだけは素の `pnpm` で打つ。`pnpm peers check` がこれに当たる (「peer の食い違いを数える」)
 - 依存を外したら、その依存が必須の peer として入れていたパッケージが残っていないかを `vp why <パッケージ>` で確かめる。pnpm は optional peer を、範囲に合う版がすでに入っているときだけ入れる。変えていない依存は、lock にある peer の版を保つことがある ([pnpm docs「Optional peer dependencies」][])。残っていたら、それを optional peer に持つ依存を `vp remove` して `vp add` し直す。2026-11-24 に pnpm 12.21.0 で、lock の写しから `eslint-plugin-testing-library` を外すと、ESLint は `@shadcn/lint` の optional peer として lock に残り、`@shadcn/lint` を外して入れ直すと消えた
-- 依存をまとめて上げるときは `vp update '!node'` を打つ。2026-11-24 に pnpm 12.21.0 で、引数なしの `vp update` と同じ依存の範囲と lockfile を作り、`package.json` の `devEngines.runtime` は書き換えなかった。引数なしの `vp update` は、その版を exact (`24` を `24.<minor>.<patch>`) に書き換えた (ADR-0004)
-- `devEngines.runtime` に `onFail` が入ったら消す。`vp env pin` は宣言を新しく作るとき `onFail: "download"` を入れ、pnpm が Node.js を取りに行く (ADR-0004)
+- `pnpm-workspace.yaml` の `runtimeOnFail: ignore` と `pmOnFail: ignore` を外さない。[Vite+ docs「Environment」][] の勧める設定で、Node.js と pnpm の版を Vite+ に任せる (ADR-0004)
 
 ### 依存が同梱する agent skill
 
@@ -402,7 +401,7 @@ Intent docs は、consumer に `@tanstack/intent` を devDependency に置いて
 [Void docs「Configuration」]: https://github.com/voidzero-dev/void/blob/v1.5.0/docs/reference/config.md
 [Void CLI reference「Secrets and Environment」]: https://github.com/voidzero-dev/void/blob/v1.5.0/docs/reference/cli/secrets.md
 [Vite+ docs「Package Management」]: https://github.com/voidzero-dev/vite-plus/blob/v1.0.0/docs/guide/install.md
-[Vite+ docs「Environment」]: https://github.com/voidzero-dev/vite-plus/blob/v1.0.0/docs/guide/env.md
+[Vite+ docs「Environment」]: https://github.com/voidzero-dev/vite-plus/blob/v1.7.0/docs/guide/env.md
 [Vite+ docs「Commit Hooks」]: https://github.com/voidzero-dev/vite-plus/blob/v1.0.0/docs/guide/commit-hooks.md
 [Vite docs「Dependency Pre-Bundling」]: https://vite.dev/guide/dep-pre-bundling
 [Cloudflare docs「Compatibility flags」]: https://developers.cloudflare.com/workers/configuration/compatibility-flags/
