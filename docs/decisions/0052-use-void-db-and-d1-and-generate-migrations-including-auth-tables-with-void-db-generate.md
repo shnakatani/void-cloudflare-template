@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-04
-- 関連: ADR-0047 (`void/db` の `paths` を写さない)、ADR-0053 (auth の table を使う認証)、ADR-0054 (migration を当てた D1 でテストする)
+- 関連: ADR-0047 (`void/db` の `paths` を写し、型に schema を持たせる)、ADR-0053 (auth の table を使う認証)、ADR-0054 (migration を当てた D1 でテストする)
 
 ## Context
 

@@ -20,7 +20,6 @@ paths:
 - 既存の table に外部キーの列を足したら、生成された `ALTER TABLE … ADD` に schema の `ON DELETE` の句があるかを見て、無ければ足す。drizzle-kit 0.31.11 が落とし、schema と migration のずれの検査は捕まえない。行のある table に足す外部キーの列は NULL を許す形にする。NOT NULL は SQLite が拒み、空の D1 に当てるテストでは捕まらない (`docs/guides/database.md`「外部キーの列を足す」)
 - 行の持ち主の列は table を作るときに張る。行のある table に後から足すと、既存の行は列が NULL のままで、どの user の query にも返らない。持ち主は `vp exec void db execute --remote` の `UPDATE` で入れる (`docs/guides/database.md`「外部キーの列を足す」)
 - dev の起動ログに `Local database already has application tables but no Void migration history` が出たら `vp exec void db reset` で作り直す。dev は ready になるが migration が当たっていない (`docs/guides/database.md`「dev の D1 を作り直す」)
-- `tsconfig.paths.json` に `void/db` の `paths` を写さない。unit project で `void/db` が `.d.ts` に解決し、`createDb is not a function` で壊れる (ADR-0047)
 
 ## query
 

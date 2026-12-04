@@ -48,6 +48,7 @@ paths:
 - `maxWorkers` を書かず、Vitest の既定に任せる。ブラウザの pool が開くページの合計を `maxWorkers` に収めるので、ブラウザで走る project を足しても合わせ直さない (`docs/guides/testing/configuration.md`「テストの並列数を既定に任せる」)
 - `maxWorkers` を書くときは `tooling/test/config.ts` の `testConfig` にだけ書き、project には書かない (`docs/guides/testing/configuration.md`「テストの並列数を既定に任せる」)
 - テストでだけ root の plugin を外すときは、`vite.config.ts` の `plugins` の `process.env.VITEST` の分岐で外す。config を分けない (`docs/guides/testing/configuration.md`「判定を `process.env.VITEST` で書く理由」)
+- テストの分岐から `voidPlugin()` を外さない。`tsconfig.paths.json` の `void/db` の写しで `.d.ts` に解決し、unit project が `createDb is not a function` で壊れる (`docs/guides/testing/configuration.md`「テストの分岐で残す plugin と外す plugin」)
 
 ## `vite.config.ts` の組み立て
 
