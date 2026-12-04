@@ -9,10 +9,6 @@ const MIGRATIONS_DIR = join(import.meta.dirname, "../../../db/migrations");
 const STATEMENT_BREAKPOINT = "--> statement-breakpoint";
 
 export type TestD1 = {
-  /**
-   * Vitest の中の `void/db` は voidPlugin の virtual module ではなく package の実装で、schema も casing も持たない
-   * (spike、2026-11-02)。query は列名を明示し、`db.query.*` と `database.casing` に頼らない (docs/guides/database.md)
-   */
   readonly db: ReturnType<typeof createDb>;
   readonly d1: Awaited<ReturnType<Miniflare["getD1Database"]>>;
   readonly dispose: () => Promise<void>;

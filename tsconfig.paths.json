@@ -7,10 +7,11 @@
       // ルートの tsconfig.json もこのファイルを extends する。shadcn の CLI はルートの tsconfig.json の paths を読む
       "@/*": ["./src/*"],
       // .void/tsconfig.json の paths の写し。パスはこのファイルからの相対で書く。
-      // void/db と void/routes は写さない (ADR-0047)
+      // void/routes は写さない (ADR-0047)
       "@schema": ["./db/schema.ts"],
       "@schema/*": ["./db/schema/*"],
-      "@auth-schema": ["./.void/better-auth-schema.ts"]
+      "@auth-schema": ["./.void/better-auth-schema.ts"],
+      "void/db": ["./.void/db.d.ts"]
     }
   }
 }

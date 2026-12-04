@@ -7,7 +7,6 @@ D1 の schema・migration・query を変える手順と、D1 の上限に収め�
 | ドメイン型は valibot スキーマから導出する                                                                                                       | ADR-0013 |
 | フロントで使うスキーマはテーブル定義から作らず、テーブル定義の型と型テストで突き合わせる                                                        | ADR-0034 |
 | 文字数の上限は code point で数え、入力欄は maxlength で打ち止めにしない                                                                         | ADR-0036 |
-| tsconfig は実行環境ごとに app・worker・node の 3 つに分け、ルートの tsconfig.json から project references でつなぐ                              | ADR-0047 |
 | DB は void/db と D1 で持ち、migration は auth の table ごと void db generate で生成して commit する                                             | ADR-0052 |
 | query は Miniflare の D1 で試し、保護したページの経路は preview を HTTP で叩いて試す                                                            | ADR-0054 |
 | ドメインの schema と query と画面の部品は features に置き、server のファイルは薄く保ち、client から server のファイルの import を lint で止める | ADR-0055 |
@@ -86,8 +85,6 @@ drizzle-kit は、SQLite で列の既定値や制約を変えると、table を�
 
 - query の関数は `src/features/<domain>/` の `*.server.ts` に置き、`db` と `userId` を引数で受ける。`pages/*.server.ts` は `getUser()` か `requireAuth(c)` で読んだ user と `db` を渡すだけにする (ADR-0055)
 - `db` と operator (`eq`・`and` など) は `void/db` から import する。`drizzle-orm` を直接 import しない ([Void docs「Database」][] の Querying)
-- 列の SQL の名前は schema で明示する (`text("user_id")`)。`database.casing` に頼らない。テストの `db` には casing が効かない (「`db.query.*` と casing に頼らない理由」)
-- `db.query.*` (relational query) を使わず、`db.select()`・`db.insert()`・`db.update()`・`db.delete()` で書く。`db` の型も実体も schema を持たない
 - ユーザーの行は、読み出しも更新も削除も `where` で `userId` に絞る。更新と削除は `and(eq(<table>.id, id), eq(<table>.userId, userId))` にする。Void の docs (v1.12.0) に、ログイン中のユーザーで行を絞る仕組みは無い
 - 読み出した行は、読み出し口で valibot のスキーマの `v.safeParse` に通す (ADR-0013)
 - 互いの結果を使わない複数の書き込みは `db.batch([...])` で 1 回にまとめて送る ([Void docs「D1 (SQLite)」][] の Batch Operations)。batch は transaction で、途中の文が失敗すると全体を戻す ([Cloudflare docs「D1 Database」][] の batch)。別々に `await` すると、途中で失敗したときに前の文だけが残る
@@ -153,7 +150,6 @@ it("別のユーザーの行を返さない", async () => {
 - auth の user を指す行を入れるテストは、先に `insertTestUsers(d1, [<user の id>])` (`src/test/app/d1.ts`) で user の行を入れる。D1 は外部キーを検査するので、入れないと `FOREIGN KEY constraint failed` で落ちる (ADR-0069)
 - auth の user を指す外部キーの列ごとに、その列に入れた user を消すと schema の `onDelete` のとおりになる (`cascade` なら行が消え、`set null` なら列が NULL になる) ことのテストを置く。テストは本物の migration を当てた D1 で走るので、`ON DELETE` の句が落ちた migration を落とす。`db-migrations.test.ts` と deploy の検査は snapshot を比べるだけで、句の落ちを捕まえない (ADR-0069)
 - `createTestD1()` は呼ぶたびに空の D1 を Miniflare で作り、`db/migrations/` を journal の順に当てる。auth の table も入る。workerd を起動するので、テストごとに `dispose()` で止める
-- テストの `db` は schema と casing を持たない。アプリの `db` と同じ書き方の query だけが、テストで同じに動く (「`db.query.*` と casing に頼らない理由」)
 - tsconfig の `paths` を変えたあとに module の解決がおかしくなったら、`node_modules/.vitest-cache` を消してから打ち直す。2026-11-02 に Vitest 5.0.5 で、module の cache が前の解決を返し、`paths` を戻しても失敗が続いた
 
 ### deploy 先の D1 の read replication を確かめる
@@ -195,14 +191,6 @@ D1 の結果の `meta.served_by_primary` は、その query を処理した inst
 - コードを足さずに傾向だけを見るなら、Cloudflare の dashboard の D1 の metrics で、要求を処理した region の内訳を見る ([Cloudflare docs「Global read replication」][] の Observability)
 
 ## explanation
-
-### `db.query.*` と casing に頼らない理由
-
-2026-11-02 時点 (Void 1.4.0) の記録では、アプリの `void/db` は、voidPlugin が server の環境で差し替える virtual module で、drizzle に schema と casing を渡していた。Vitest の中では `vite.config.ts` が voidPlugin を外すので、`void/db` は package の `runtime/db.mjs` に解決し、drizzle に schema も casing も渡していなかった (`plugin-drizzle.ts` と `runtime/db.ts`。ソースを読んだもの)。
-
-同じ記録では、型も schema を持っていなかった。`void/db` の `paths` は写さない。2026-11-02 に Void 1.4.0 で写すと、unit project で `void/db` が `.d.ts` に解決して実行時に壊れた (ADR-0047)。型は package の `DrizzleD1Database` で、`db.query.*` に型が付かなかった。
-
-記録の時点では、`db.query.*` と casing はアプリでだけ効き、テストと型では効かなかった。列名を schema で明示し、query builder で書くと、アプリとテストと型の 3 つで同じに動く。
 
 ### 部分一致の検索を D1 で確かめる理由
 

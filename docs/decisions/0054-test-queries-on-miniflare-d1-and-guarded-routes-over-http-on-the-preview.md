@@ -47,7 +47,7 @@ Void 1.12.2 の docs「Testing」の Bindings は、テストを Node で走ら�
 
 ## Consequences
 
-- テストの `db` は schema と `database.casing` を持たない。query は列名を明示し、`db.query.*` に頼らない (ADR-0052)
+- テストの `db` は、アプリの `db` と同じく schema と `database.casing` を受ける。テストの分岐が `voidPlugin()` を残し、`void/db` がアプリと同じ virtual module に解決するため (2026-12-03、Void 1.12.2)
 - loader と action に分岐を足すほど、(c) でしか確かめられない部分が増える。loader と action は `getUser()` か `requireAuth(c)` で読んだ user と `db` を (b) の関数へ渡すだけに保つ (ADR-0055)
 - 2026-11-02 時点 (Void 1.4.0) の記録では、preview の D1 は dev の D1 (`.void/v3/d1`) と同じで、preview は migration を当てなかった (ADR-0052)。HTTP の検査は書き込まない。この記録の版では、sign up すると開発者の dev のデータにテストのユーザーが溜まる作りだった。ログインした経路は dev で確かめる
 - `createTestD1()` は `miniflare` を直接使う。版は `@cloudflare/vite-plugin` が解決する版に exact で揃え、Void を上げるたびに手で書き換える。Dependabot は prerelease の `miniflare` を上げない (`.github/dependabot.yml` の `void` グループのコメント)。ずれると、テストの D1 と dev の D1 の挙動が分かれうる
