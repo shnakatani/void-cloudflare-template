@@ -9,7 +9,7 @@
 `src/components/ui/` は shadcn CLI が生成するコードで、`vp dlx shadcn@latest add <name> --overwrite` でいつでも再生成される。
 ローカルで手を入れた箇所は再生成で消えるか、逆に上流の改善を取り込めなくなる。
 
-**生成コードを直接編集すること自体は公式の推奨である。** shadcn はカスタマイズの手段を variant → `className` → **ソース編集** → wrapper の順で挙げている。
+**生成コードを直接編集すること自体を、公式は認めている** (shadcn docs「Introduction」の Open Code)。shadcn skill の Customizing Components は、カスタマイズの手段を built-in の variant → `className` → 新しい variant (ソースを編集して `cva` で足す) → wrapper の順で挙げている。
 したがって統制するのは「してはいけない改変」ではなく、**再生成と上流追随を安全に回すために「何を変えたか」を残すこと**である。
 
 ローカルと最新 registry の 2-way 比較 (`shadcn add <name> --diff`) では、こちらの意図的な乖離と、生成後に上流が変わった差分を区別できない。
