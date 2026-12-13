@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
 
       # Node.js と pnpm を用意し、vp install まで走らせる。本番へ出す job なので、依存キャッシュは読まない (ADR-0061)
-      - uses: voidzero-dev/setup-vp@v1.22.0
+      - uses: voidzero-dev/setup-vp@v1.22.1
 
       - name: Deploy
         env:
