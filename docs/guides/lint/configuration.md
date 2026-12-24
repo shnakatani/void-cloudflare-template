@@ -120,7 +120,8 @@ eslint コアと `import` の TypeScript 向け variant が off にする側は�
 | 型ガード関数 (`value is T` を返す関数)             | 同じ絞り込みを複数の箇所で使う                                    | [TypeScript Handbook「Narrowing」][] の Using type predicates                                                                                          |
 | `src/features/<domain>/schema.ts` の `v.safeParse` | server が受け取る外部データ (ORM の戻り値、外部 API のレスポンス) | ADR-0013                                                                                                                                               |
 
-- テスト double も、まず型注釈で書く。抑制へ進むのは、object literal では型を満たせないとき (private か protected のメンバー、`#` の field を持つクラスの型) だけにする。クラスの型は、同じクラスに由来する private と protected のメンバーを持つ値しか受けず、constructor は互換に効かないので、private の constructor を持つだけのクラスの型は object literal で満たせる ([TypeScript Handbook「Type Compatibility」][] の Classes と Private and protected members in classes)。`#` の field を持つクラスの型を object literal で満たせないことは、2026-10-06 に typescript 6.0.3 で確かめた
+- テスト double も、まず型注釈で書く。抑制へ進むのは、object literal では型を満たせないとき (private か protected のメンバー、`#` の field を持つクラスの型) だけにする ([TypeScript Handbook「Type Compatibility」][] の Classes と Private and protected members in classes)。`#` の field を持つクラスの型を object literal で満たせないことは、2026-10-06 に typescript 6.0.3 で確かめた
+- クラスの型の double は、使うメンバーだけの型 (`Pick<Api, "get">`) で受ける側の引数を書き、その型を注釈する。クラスの型のまま object literal を渡すと、`typescript/no-unsafe-class-instance-assignment` が鳴る ([typescript-eslint「no-unsafe-class-instance-assignment」][])。`Pick` で受ける形は鳴らず、クラスの instance も渡せる (2026-12-24、vite-plus 1.11.1)。受ける側の型を変えられないとき (ライブラリの関数に渡すなど) だけ、行単位で抑制する
 - どの手段でも直せないときだけ、`oxlint-disable-next-line typescript/consistent-type-assertions` で行単位に抑制し、理由を `--` の後ろに書く (「行単位で抑制する」)
 
 ### 行単位で抑制する
@@ -232,6 +233,7 @@ error にする側の 4 ルール (`eslint-recommended`) は根拠の向きが�
 
 この 5 つは typescript-eslint 本体が自身のテストディレクトリで off にしているものと同一である。
 モックは意図的に型を外した値を扱い、assertion は取り出す要素の存在を前提に書くため、欠陥ではなく書き方そのものに鳴る。上流も同じ判断をしているので、off の理由をこちらで発明する必要がない。
+`no-unsafe-class-instance-assignment` は上流が自身のテストで off にしていない (2026-12-24 に main の `eslint.config.mjs` で確認) ので、緩めない。
 `no-non-null-assertion` を strict 採用の動機に挙げていることとは矛盾しない。
 `array[expr]!` が silent failure になるのは lookup miss の結果が後段へ流れるからで、テストでは `!` の空振りがその場で TypeError になりテストの失敗として見える。
 
@@ -301,6 +303,7 @@ eslint-plugin-react-hooks が既定で off にするルールのうち、oxlint 
 [eslint の `eslint-recommended.js`]: https://github.com/eslint/eslint/blob/v10.10.0/packages/js/src/configs/eslint-recommended.js
 [Oxlint docs「typescript/consistent-type-assertions」]: https://oxc.rs/docs/guide/usage/linter/rules/typescript/consistent-type-assertions.html
 [typescript-eslint「consistent-type-assertions」]: https://typescript-eslint.io/rules/consistent-type-assertions/
+[typescript-eslint「no-unsafe-class-instance-assignment」]: https://typescript-eslint.io/rules/no-unsafe-class-instance-assignment/
 [TypeScript Handbook「Narrowing」]: https://www.typescriptlang.org/docs/handbook/2/narrowing.html
 [TypeScript Handbook「Type Compatibility」]: https://www.typescriptlang.org/docs/handbook/type-compatibility.html
 [Oxlint docs「Ignore comments」]: https://oxc.rs/docs/guide/usage/linter/ignore-comments.html

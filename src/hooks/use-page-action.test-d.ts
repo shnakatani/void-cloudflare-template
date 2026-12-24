@@ -11,12 +11,8 @@ declare module "void/routes" {
 
 type DynamicUrl = "/page-action-type-test/:id";
 
-// 動的な page の action は、Void の action() と同じく params を型で求める
-// @ts-expect-error -- params が無い
-const withoutParams: PageActionOptions<DynamicUrl> = {};
-const withParams: PageActionOptions<DynamicUrl> = { params: { id: "1" } };
-void withoutParams;
-void withParams;
+// 動的な page の action は、Void の action() と同じく params を型で求める。省けるなら undefined が混ざって落ちる
+expectTypeOf<PageActionOptions<DynamicUrl>["params"]>().toEqualTypeOf<{ id: string }>();
 
 // 送る値の型は、page の action の validator から決まる
 expectTypeOf<ReturnType<typeof usePageAction<DynamicUrl>>["run"]>()

@@ -71,7 +71,7 @@ bot 側の待機は外さない。`cooldown: default-days: 3` は全パッケー
 core (`vite` の alias 先)・`vitest`・`@vitest/*` の版は、`vite-plus` のリリースが同梱する版で決まる。
 Vite+ の docs は、`vite-plus` を上げたあと `vp migrate` で残りを揃える手順を推奨する (Vite+ docs「Update Vite+」)。
 
-`.github/dependabot.yml` の `vite-plus` グループは、`vite-plus`・`vite`・`@voidzero-dev/vite-plus-*`・`vitest`・`@vitest/*` を束ねる。Vite+ の docs は npm の依存を束ねる Dependabot の設定例を示さず、Renovate には `group:vitePlus` の preset を勧める (1.7.0 の同梱の docs には無い。出典の voidzero-dev/vite-plus#2463 の段落)。bot が `vite-plus` と `vite` の alias の片方だけを上げたときの止まり方と、merge の前に alias を照合して `vp migrate` を打つ手順は、Vite+ docs「Update Vite+」の Dependency Bots が書く (vite-plus 1.7.0 の同梱の docs で 2026-11-24 に確認)。グループへ束ねても版は揃わない。
+`.github/dependabot.yml` の `vite-plus` グループは、`vite-plus`・`vite`・`@voidzero-dev/vite-plus-*`・`vitest`・`@vitest/*` を束ねる。Vite+ の docs は npm の依存を束ねる Dependabot の設定例を示さず、Renovate には `group:vitePlus` の preset を勧める。bot が `vite-plus` と `vite` の alias の片方だけを上げたときの止まり方と、merge の前に alias を照合して `vp migrate` を打つ手順は、Vite+ docs「Update Vite+」の Dependency Bots が書く (vite-plus 1.7.0 の同梱の docs で 2026-11-24 に確認)。グループへ束ねても版は揃わない。
 
 - `vitest` が `vite-plus` と別の日に出ると、`vitest` を同梱の版より先へ上げる PR ができる (voidzero-dev/vite-plus#2356)。2026-09-09 から 09-28 に 6 本来た
 - `vite-plus` を上げた PR に `vite` の alias 先は含まれなかった (2026-09-16、09-21 の 2 本)
@@ -171,9 +171,8 @@ version update の PR の上限 (`open-pull-requests-limit`) の既定は 5 で�
 - GitHub Blog: The case for a cooldown: https://github.blog/security/supply-chain-security/the-case-for-a-cooldown-why-dependabot-now-waits-before-issuing-version-updates/
 - GitHub Docs: Configuring Dependabot alerts: https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/configure-dependabot-alerts
 - vite-plus と core を別々に上げると未リリースの組み合わせになり、vitest は同梱の版より先へ上がる件: https://github.com/voidzero-dev/vite-plus/issues/2356
-- Vite+ docs「Update Vite+」(`vite-plus` を上げたあと `vp migrate` で揃える。Dependency Bots の節): https://github.com/voidzero-dev/vite-plus/blob/v1.7.0/docs/guide/upgrade-project.md
+- Vite+ docs「Update Vite+」(`vite-plus` を上げたあと `vp migrate` で揃える。Dependency Bots の節に Renovate の `group:vitePlus`): https://github.com/voidzero-dev/vite-plus/blob/v1.11.1/docs/guide/upgrade-project.md
 - GitHub Docs: `ignore` が version updates と security updates の両方に効く: https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/manage-your-dependency-security/controlling-dependencies-updated
-- Vite+ docs の Renovate の `group:vitePlus` の段落 (1.7.0 のあとに main へ入った): https://github.com/voidzero-dev/vite-plus/pull/2463
 - GitHub Docs: Dependabot pull request comment commands: https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-pull-request-comment-commands
 - GitHub Docs「Dependabot security updates」の「About grouped security updates」(グループの PR が脆弱な依存だけを上げること): https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-security-updates
 - GitHub Docs「Dependabot options reference」(グループの割り当てと `open-pull-requests-limit` の既定): https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference
