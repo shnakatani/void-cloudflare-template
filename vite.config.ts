@@ -79,7 +79,10 @@ export default defineConfig({
     // React の変換はブラウザで走る project が Compiler の有無ごとに足す。plugin ごとの理由と、
     // 判定を process.env.VITEST で書く理由は
     // docs/guides/testing/configuration.md「テストの分岐で残す plugin と外す plugin」「判定を `process.env.VITEST` で書く理由」
-    if (process.env.VITEST === "true") return [voidPlugin()];
+    // void:pages-render-imports は、ページの描画が読む import() を包んで lazy の部品の CSS を集める。テストでは
+    // vi.mock(import("./x")) の import() まで包み、巻き上げた vi.mock が包む関数の import より先に走って落ちるので外す
+    if (process.env.VITEST === "true")
+      return voidPlugin().filter((plugin) => plugin.name !== "void:pages-render-imports");
     return [
       // devtools のサーバ (既定の port は 4206) を起こさない。認証の無い要求で、有効な npm パッケージなら何でも、
       // その install scripts も含めて dev server の上で install させられる (TanStack/devtools#464、

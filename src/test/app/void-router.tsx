@@ -44,6 +44,8 @@ export function createFakeRouter(initialPath = "/"): FakeRouter {
       return new URLSearchParams(url.searchParams);
     },
     params: {},
+    // ページの登録が無いので、どの URL にも当たるページが無い
+    page: null,
     visits,
     refreshes,
     visit(target, options) {
@@ -56,6 +58,9 @@ export function createFakeRouter(initialPath = "/"): FakeRouter {
     },
     prefetch() {
       return Promise.resolve(undefined);
+    },
+    isPrefetched() {
+      return false;
     },
     flush() {},
     flushAll() {},
@@ -100,9 +105,11 @@ export function VoidRouterProvider({
       path: current.pathname,
       query: current.searchParams,
       params: router.params,
+      page: router.page,
       visit: (target, options) => router.visit(target, options),
       refresh: (options) => router.refresh(options),
       prefetch: (target, options) => router.prefetch(target, options),
+      isPrefetched: (target) => router.isPrefetched(target),
       flush: (target, method) => {
         router.flush(target, method);
       },

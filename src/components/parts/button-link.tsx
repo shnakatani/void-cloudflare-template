@@ -1,7 +1,7 @@
 import { Link } from "@void/react";
 import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 
@@ -9,10 +9,15 @@ import { PendingLabel } from "./pending-label";
 
 type ButtonLinkProps = Omit<
   ComponentProps<typeof Link>,
-  "className" | "disabled" | "aria-disabled"
+  "className" | "disabled" | "aria-disabled" | "children"
 > &
   VariantProps<typeof buttonVariants> & {
     className?: string;
+    /**
+     * `Link` が受ける関数の children (`({ pending }) => …`) は通さない。`PendingLabel` で包む label は要素に限り、
+     * 読み込み中は `isPending` で受ける
+     */
+    children?: ReactNode;
     /**
      * 押したあとの読み込み中。渡すと children を `PendingLabel` で包み、pending の間 label に `Spinner` を重ねて
      * 幅を保つ (ADR-0042)。変えるのは見た目だけで、状態の伝え方は呼び出し側が決める (ADR-0026)。渡さない呼び出しの DOM は変わらない
