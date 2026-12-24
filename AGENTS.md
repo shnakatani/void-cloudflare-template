@@ -50,10 +50,10 @@ vp run verify    # マージ前に通す。手順は vite.config.ts の verifySt
 
 ## Storybook の skill と tools
 
-UI と story を触る前に `vp exec storybook skills` を実行し、`stories` skill の手順に従う (`docs/guides/storybook.md`「Storybook の CLI を使う」)。ただし play を書く範囲は skill の「Simulate key user flows」ではなく `docs/guides/storybook.md`「カタログと play の範囲」に従い、操作で状態が変わる部品にだけ書く。この節は、CLI が `--help` に出ないことがあるので、AGENTS.md を削るときも消さない。**`vp exec storybook --help` の一覧に `skills` と `tools` は出ないことがある**ので、見落としやすい (`docs/guides/storybook.md`「Storybook の CLI を使う」)。
+UI と story を触る前に `vp exec storybook skills` で skill の一覧を出し、story を書くなら `write-stories`、走らせるなら `test-stories` を `vp exec storybook skills <id>` で読んで従う (`docs/guides/storybook.md`「Storybook の CLI を使う」)。ただし play を書く範囲は `write-stories` ではなく `docs/guides/storybook.md`「カタログと play の範囲」に従い、操作で状態が変わる部品にだけ書く。この節は、CLI が `--help` に出ないことがあるので、AGENTS.md を削るときも消さない。**`vp exec storybook --help` の一覧に `skills` と `tools` は出ないことがある**ので、見落としやすい (`docs/guides/storybook.md`「Storybook の CLI を使う」)。
 
 - 部品の props・API・使い方は `vp exec storybook tools docs list` / `docs show` で答える。ソースや型定義から答えない
-- `vp exec storybook tools stories find-by-component` は Storybook を起動してから `--port` で指す。未起動でも走るが結果が空で返り、story が無いのと区別が付かない (`docs/guides/storybook.md`「Storybook の CLI を使う」)
+- 部品を使う story は `vp exec storybook tools stories find-by-component` で探す。Storybook を起動しなくても引ける (`docs/guides/storybook.md`「Storybook の CLI を使う」)
 - MCP (`@storybook/addon-mcp`) は入れない。MCP の登録は URL を 1 つしか持てず、worktree ごとに変わる Storybook の port へ配れない (`docs/guides/storybook.md`「Storybook の CLI を使う」)
 
 ## 仕様書・設計判断
