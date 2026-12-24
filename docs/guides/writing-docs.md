@@ -73,10 +73,6 @@ ADR を書き換えたとき、`Superseded` や `Deprecated` にしたとき、�
 | 決定を別の文書へ移すときは、移した先が覆した内容を自分の言葉で持つ                                                 | 旧側を書き換えるだけでは、根拠が git 履歴にしか残らない  |
 | 陳腐化したポインタは、注記を足さず文ごと削除する                                                                   | 注記を重ねると、どれが現在の参照か読めなくなる           |
 
-### 作業の文書を扱う
-
-- spec や plan のような作業の文書は、作業が終わったら書き換えない。決定は ADR、規範はガイドに書く。作業の文書を書き換えると、当時の判断の記録が失われる
-
 ### 書くか削るかを決める
 
 - 1 文ずつ「これを消したら、読み手が誤った選択をするか」を問い、しないなら削る。[Claude Code docs「Best practices」][] が CLAUDE.md について書く "For each line, ask: _\"Would removing this cause Claude to make mistakes?\"_ If not, cut it." を、文書全般に当てる
