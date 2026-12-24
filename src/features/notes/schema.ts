@@ -38,11 +38,8 @@ const bodyMaxLength = v.maxCodePoints<string, typeof NOTE_BODY_MAX_LENGTH, strin
   maxLengthMessage(BODY_LABEL, NOTE_BODY_MAX_LENGTH),
 );
 
-function trimmedCheck(label: string) {
-  return v.check<string, string>(
-    (value) => value === value.trim(),
-    `${label}の前後に空白が残っています`,
-  );
+function trimmedMessage(label: string): string {
+  return `${label}の前後に空白が残っています`;
 }
 
 /**
@@ -104,11 +101,16 @@ const storedTitleSchema = v.pipe(
   v.string(),
   v.minLength(1, requiredMessage(TITLE_LABEL)),
   titleMaxLength,
-  trimmedCheck(TITLE_LABEL),
+  v.trimmed(trimmedMessage(TITLE_LABEL)),
   titleLabel,
 );
 
-const storedBodySchema = v.pipe(v.string(), bodyMaxLength, trimmedCheck(BODY_LABEL), bodyLabel);
+const storedBodySchema = v.pipe(
+  v.string(),
+  bodyMaxLength,
+  v.trimmed(trimmedMessage(BODY_LABEL)),
+  bodyLabel,
+);
 
 /** 保存済みの 1 件。DB からの読み出し結果を検証するゲートも兼ねる。 */
 export const noteSchema = v.object({

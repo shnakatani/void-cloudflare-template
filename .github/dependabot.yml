@@ -25,12 +25,6 @@ updates:
       # 撤去条件: Vite+ の docs が、単独で先へ進む vitest の PR を作らせない bot の設定例を示したとき (voidzero-dev/vite-plus#2356)
       - dependency-name: "vitest"
       - dependency-name: "@vitest/*"
-      # Playwright 1.65.1 が同梱する Chromium 159 は、iframe の中のボタンで view transition を始めると renderer が落ちる (microsoft/playwright#44133)。
-      # 2026-11-23 に macOS の手元で、上流の再現は Chromium 159 で落ち、158 で通った。このテンプレートの今のテストは view transition をコードから始めるので落ちなかったが、ボタンから始めるテストを足すと全体の実行が止まりうる
-      # 撤去条件: Chromium の修正 (https://issues.chromium.org/issues/588305519) を含む Playwright へ上げたとき。
-      # 1.65.1 より後の版の PR は、同梱の Chromium に修正が入ったかを確かめてから取り込む (ADR-0005)
-      - dependency-name: "playwright"
-        versions: ["1.65.1"]
       # miniflare の版は Void が引く @cloudflare/vite-plugin が決めるので、Dependabot に上げさせない。止めないと、npm の最新へ上げる
       # PR が Void と関係なく出て、merge するとテストの workerd と dev の workerd が食い違う。食い違いを落とす検査は無い。
       # update-types だけの ignore は security updates の PR を止めない (ADR-0005)
