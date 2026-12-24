@@ -32,16 +32,7 @@ minimumReleaseAgeExclude:
   - "@vitest/*"
   - tsrs
   - "@tsrs/*"
-  - "@cloudflare/build-output-utils@1.0.0-rc.4"
-  - "@cloudflare/config@1.0.0-rc.4"
-  - "@cloudflare/runtime-types@0.1.34"
-  - "@cloudflare/vite-plugin@2.0.0-rc.5"
-  - "@cloudflare/workers-auth@0.18.8"
-  - "@cloudflare/workers-types@5.20261125.1"
-  - "@cloudflare/workers-utils@0.57.0"
-  - cf@1.0.0-rc.5
   - devalue@6.0.4
-  - miniflare@5.20261123.1-beta
 
 # allowAny の vite と vitest、値が '*' の allowedVersions の vite と vitest は、vp migrate が消す (docs/guides/dependencies-and-toolchain.md「peer の食い違いを数える」)
 peerDependencyRules:

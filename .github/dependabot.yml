@@ -31,15 +31,19 @@ updates:
       # 1.65.1 より後の版の PR は、同梱の Chromium に修正が入ったかを確かめてから取り込む (ADR-0005)
       - dependency-name: "playwright"
         versions: ["1.65.1"]
-      # Void 1.12.0〜1.12.2 は hono を ">=4.13.19 <4.13.20" に縛る。hono だけを上げると hono が 2 つの写しに分かれ、
-      # Void の defineMiddleware と hono の middleware の型が合わず vp check が落ちる (2026-12-01 に Dependabot の PR の CI で観測)。
-      # package.json の hono も exact で持ち、vp update でも上がらないようにする。
+      # miniflare の版は Void が引く @cloudflare/vite-plugin が決めるので、Dependabot に上げさせない。止めないと、npm の最新へ上げる
+      # PR が Void と関係なく出て、merge するとテストの workerd と dev の workerd が食い違う。食い違いを落とす検査は無い。
       # update-types だけの ignore は security updates の PR を止めない (ADR-0005)
-      # 撤去条件: Void が hono の範囲を広げた版 (voidzero-dev/void#979 を閉じた変更を含む版) へ上げたとき。
-      # 確かめ方は npm view void@<版> dependencies.hono。撤去したら package.json の hono を ^ に戻し、vp why hono で写しが
-      # 1 つであることを見て、hono を void のグループへ移すかを決める (ADR-0005)
+      # 撤去条件: 下の void グループの miniflare の撤去条件と同じ
+      - dependency-name: "miniflare"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
+      # Void 1.18.1 が依存に書く hono の範囲は ^4.13.26 で、5 を受けない。5 に上げると hono の写しが 2 つになり、middleware の型が合わなくなる
+      # 撤去条件: hono 5 を範囲に含む Void (1.19.1 以降) へ上げたとき。hono 5 への移行はそのときに決める (ADR-0005)
       - dependency-name: "hono"
-        update-types: ["version-update:semver-patch", "version-update:semver-minor"]
+        update-types: ["version-update:semver-major"]
     groups:
       # vite-plus と core を 1 本の PR に束ねる。PR の扱いは docs/guides/dependencies-and-toolchain.md「Vite+ を上げる」 (ADR-0005)
       vite-plus:
@@ -74,15 +78,18 @@ updates:
       # miniflare は exact で持ち、版は Void が引く @cloudflare/vite-plugin が解決する版に揃える (src/test/app/d1.ts が直接 import する)。
       # 別の版が入ると、テストの workerd と dev の workerd が食い違う。Void を上げたら vp why miniflare で
       # @cloudflare/vite-plugin の下の版を確かめ、package.json の miniflare を同じ版に書き換える。
-      # Dependabot は miniflare を上げない。v5 は prerelease でだけ出ていて、Dependabot は今の版と release の部分が同じ
-      # prerelease しか候補にしないので、void グループの PR に入らない (docs/guides/dependencies-and-toolchain.md「依存を上げたときに見直すもの」)
+      # version updates は上の ignore で止めてあるので、void グループの PR に手で足す
+      # (docs/guides/dependencies-and-toolchain.md「依存を上げたときに見直すもの」)
       # 撤去条件: Void が Miniflare の D1 を返すテスト用の入口を公開し、src/test/app/d1.ts が miniflare を import しなくなったとき (ADR-0005)
+      # hono は、Void の defineMiddleware と hono の middleware の型が合うよう、Void が引く版と 1 つの写しにする。片方だけが上がると
+      # 写しが 2 つに分かれて vp check が落ちうるので、同じ PR に入れる。PR では vp why hono で 1 つであることを見る。
       # void と @void/react も exact で持つ。撤去条件: @void/react の peer の void が範囲になり、上の miniflare の撤去条件も成り立ったとき (ADR-0005)
       void:
         patterns:
           - "void"
           - "@void/*"
           - "miniflare"
+          - "hono"
       # patterns を持つほかのグループの依存をすべて除き、グループを変えたらここも変える。写さないと、組の依存が
       # 組のグループから外れてこの PR に入るか、両方のグループに入る (dependabot/dependabot-core#14576。
       # docs/guides/dependencies-and-toolchain.md「Vite+ を上げる」)
@@ -110,3 +117,4 @@ updates:
           - "void"
           - "@void/*"
           - "miniflare"
+          - "hono"

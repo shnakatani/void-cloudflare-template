@@ -97,7 +97,7 @@ release. Add a tool name to select part of the graph. For example, run
 
 <!--VITE PLUS END-->
 
-<!--injected-by-void-v1.12.2-->
+<!--injected-by-void-v1.18.1-->
 
 ## Void
 
