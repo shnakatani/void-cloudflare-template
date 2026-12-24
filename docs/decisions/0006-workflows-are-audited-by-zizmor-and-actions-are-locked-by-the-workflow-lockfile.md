@@ -1,7 +1,7 @@
 # ADR-0006: GitHub Actions の定義は zizmor で検査し、action は workflow の lockfile で固定する
 
 - Status: Accepted
-- Date: 2026-12-03
+- Date: 2026-12-24
 - 関連: ADR-0005 (依存更新の待機)
 
 ## Context
@@ -29,6 +29,7 @@ GitHub Docs「Workflow dependency lockfiles」は、`.github/workflows/actions.l
 | 7   | zizmor 本体の版は指定しない (`version: latest`)                                                                                    | v0.8.1 の `action.sh` は、`latest` を、action の中の `support/locks/zizmor-latest.txt` が hash 付きで固定する版へ解決し、`pip download --require-hashes` で wheel を取る (2026-11-24 に v0.8.1 の tag で確かめた)。lockfile が action の commit を固定すれば本体の版も固定され、Dependabot の追随と cooldown に乗る                                                                                                                                                                                                                                                      |
 | 8   | zizmor の設定は `.github/zizmor.yml` に置き、`dependabot-cooldown` の下限を 3 日にする                                             | 待機の日数は ADR-0005 が決める。zizmor 1.30.1 の既定 7 日 (2026-09-23 確認) に合わせると、却下した案を検査が強制する                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | 9   | zizmor と actions-lock の job は `runs-on: ubuntu-slim` で、CI の job は `ubuntu-latest` で走らせる                                | 分は job ごとに 1 分へ切り上げて数えられるので、private のリポジトリでは、`ubuntu-latest` で 5〜14 秒 (2026-11-24 に、このリポジトリの直近の 6 回の run で測った) のこの 2 つの job も、push のたびに 1 分ずつ数えられる。`ubuntu-slim` は 1 分あたりの単価が `ubuntu-latest` (Linux 2-core) の 1/3 である (GitHub Docs「Actions runner pricing」)。GitHub Docs は single-CPU の runner を short-running な job 向けとし、重い CI の build には向かないとする。zizmor-action は v0.7.0 から `ubuntu-slim` で動き、README の例も `ubuntu-slim` で書く                     |
+| 10  | `strict-collection: true` を渡し、解析できない入力があれば job を落とす                                                            | 既定は、構文か schema の誤りのある入力を警告だけで飛ばす (zizmor-action の `action.yml` の `strict-collection`)。飛ばした workflow の誤設定は、job が緑のまま残る。2026-12-24 に、`uses` を `use` と書いた workflow を足した写しで測ると、既定は `WARN` を 1 行出してほかのファイルだけを監査し、`--strict-collection` は `fatal: no audit was performed` で exit 1 になった (zizmor 1.30.1)                                                                                                                                                                             |
 
 lockfile のほかに固定のしかたを決める参照。
 
