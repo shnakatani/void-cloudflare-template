@@ -16,7 +16,7 @@ import { createFakeRouter, VoidRouterProvider } from "@/test/app/void-router";
 import { expectAbsent, expectRemoved } from "@/test/assert/absent";
 import { expectAnnouncements, readAnnouncements } from "@/test/assert/live-announcer";
 import { expectText, type Screen } from "@/test/assert/screen-assertions";
-import { enableAnimations } from "@/test/browser/animations";
+import { enableAnimations, stretchExitAnimation } from "@/test/browser/animations";
 import { parkMouse } from "@/test/browser/park-mouse";
 
 import { noteRow, rowDeleteButton } from "./note-cells.test-helpers";
@@ -433,6 +433,7 @@ describe("NotesPage の削除", () => {
     // close の animate-out の窓 (閉じかけのダイアログにボタンが残る間) を踏む検証なので、
     // このテストだけ Base UI の animation を戻す (docs/guides/testing/user-interactions.md「animation を戻すテストを書く」)
     enableAnimations();
+    stretchExitAnimation();
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const remove = deferMock(action);
     const { screen } = await renderNotesPage({ notes: [NOTE_VIEW] });
