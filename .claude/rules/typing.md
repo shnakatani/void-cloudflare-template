@@ -38,7 +38,7 @@ lint (`typescript/consistent-type-assertions`) が止める。`as const` は可�
 
 - 型が合わないときはキャストせず実装を変える。lint の help が案内する型注釈と `satisfies` のほかの代替は `as const` / 実行時の検査 (`typeof`・`instanceof`・`in`) / 型ガード関数 (`docs/guides/lint/configuration.md`「型アサーションを使わずに直す」)
 - server が受け取る外部データ (ORM の戻り値と、外部 API のレスポンス) は読み出し口で `src/features/<domain>/schema.ts` のスキーマの `v.safeParse` に通し、失敗時は値を載せず位置と件数だけを投げる。`v.parse` が投げる `ValiError` は受け取った値を持ち、server のログに残る (ADR-0013)
-- テスト double もまず型注釈で表現する。抑制へ落とすのは、private か protected のメンバーや `#` の field を持つクラスの型のように、object literal で型を満たせない場合だけ。private の constructor だけなら object literal で満たせる (`docs/guides/lint/configuration.md`「型アサーションを使わずに直す」)
+- テスト double もまず型注釈で表現する。抑制へ落とすのは、private か protected のメンバーや `#` の field を持つクラスの型のように、object literal で型を満たせない場合だけ。クラスの型の double は、受ける側の引数を使うメンバーだけの `Pick` で書き、その型を注釈する (`docs/guides/lint/configuration.md`「型アサーションを使わずに直す」)
 - 回避不能な場合のみ `oxlint-disable-next-line typescript/consistent-type-assertions` で行単位抑制し、理由を directive の `--` に書く (`docs/guides/lint/configuration.md`「型アサーションを使わずに直す」)
 - `src/components/ui/` の registry で抑制したら台帳 `docs/registry-deviations.md` にも記録する (ADR-0020)
 

@@ -169,8 +169,7 @@ pnpm peers check
 - グループの PR でも、組の片方だけが上がり、`verify:peers` で落ちることがある。dependabot-core の eda07d97 のソースでは、Dependabot は、上げる依存が関わる peer の食い違いを、版を選ぶ判定から外していた。上げる依存自身もグループに属するので、食い違いの相手がグループの内か外かを問わなかった ([dependabot-core「version_resolver.rb」][])。落ちた PR は、CI の `verify:peers` の出力 (`Installed` の版、`Wanted` の範囲、範囲を宣言する依存) を読み、範囲を満たす組み合わせが公開されているかを探す。PR が peer の相手を上げたなら `npm view '<宣言する依存>@><今の版>' peerDependencies.<相手>` で、宣言する依存を上げたなら `npm view '<相手>@<Wanted の範囲>' version` で探す
   - 見つかった版が cooldown の中 (公開日時は `npm view <pkg> time --json`、cooldown は `.github/dependabot.yml`): 2026-11-04 のログでは、グループの PR を更新する実行が、PR に載っていない組の相手も cooldown の外の版から選び直していた (`Checking if @vitejs/plugin-react 6.1.2 needs updating` と `Filtered out 2 versions due to cooldown`)。cooldown が明けたあとの実行の CI で、揃ったかを見る。待たずに揃えるなら、「待機を前倒しする」の手順で組の両方を上げた PR を自分で作り、それを merge してから Dependabot の PR を閉じる
   - 見つからない: PR を開いたまま置き、上流が peer を広げるのを待つ。閉じても次の実行で作り直される (ADR-0005)。PR の版に、このリポジトリのコードの変換や実行に効く不具合の修正 (React Compiler の誤変換など) が入っているなら、待たずに親つきのキーで許して取り込む。値は確かめた版の major (0.x は minor) までにし、撤去条件は上流のリリースで書く (この節の上の項目)。取り込む前に `vp run verify` を通す
-- `vitest` の `allowAny` と `allowedVersions` の行は例外で、2026-11-24 に vite-plus 1.7.0 で、`vp migrate` が書き、消しても書き戻した
-- `vitest` の行は効いていない。`overrides` の `vitest@*` は `catalog:` を指し、catalog を指す override は peer の宣言も置き換える ([pnpm docs「Overriding peer dependencies」][])。`vitest` の peer の食い違いは `pnpm peers check` に出ない
+- `vitest` の行は置かない。`overrides` の `vitest@*` は `catalog:` を指し、catalog を指す override は peer の宣言も置き換える ([pnpm docs「Overriding peer dependencies」][]) ので、`vitest` の peer の食い違いは `pnpm peers check` に出ない。`allowAny` の `vitest` と、値が `'*'` の `allowedVersions.vitest` は、`vp migrate` が消す (2026-12-24、vite-plus 1.11.1)
 - `vite` の行は置かない。core の版が同梱の Vite の版を表す ([Vite+ docs「Migration Rules」][] の Peer rules: "The core version encodes the bundled Vite version"。`8.3.8000` は Vite 8.3.8) ので、`vite` を peer に持つ依存の範囲を満たす。`vp migrate` は、`allowAny` の `vite` と、値が `'*'` の `allowedVersions.vite` を消し、ほかの範囲 (`'7 || 8'` など) の `allowedVersions.vite` は残す ([Vite+ docs「Migration Rules」][]: "Another `allowedVersions.vite` range, such as `'7 || 8'`, stays.")。行の無いまま `pnpm peers check` は食い違いを出さなかった (2026-11-24、vite-plus 1.7.0、pnpm 12.21.0)
 - `vite` の peer の範囲が同梱の Vite を含まない依存は、`pnpm peers check` に食い違いとして出る。その依存を上げるか、ほかの許可と同じく、親とその major つきのキー (`"<依存>@<major>>vite"`) の `allowedVersions` で許す。[Vite+ docs「Migration Rules」][] は、pnpm 12.17.0 以降では `overrides` の `'<依存>>vite:peer': '*'` を勧め、`allowedVersions` の形をそれより前の pnpm に限る ("pnpm deprecated `peerDependencyRules` in this version.")。`:peer` の override を選ばない理由は、上の `:peer` の項目にある
 
@@ -342,7 +341,7 @@ Intent docs は、consumer に `@tanstack/intent` を devDependency に置いて
 `typescript` パッケージは `@voidzero-dev/vite-plus-core` や Storybook、typescript-eslint の推移依存として入るので、直接の依存から外しても install からは消えない (2026-11-24 に vite-plus 1.7.0 で `pnpm why typescript`)。同じ日に、直接の依存に置かないまま型の誤りを置いて `vp check` を走らせると、`TS2322` を報告した。
 直接の依存へ戻すのは、リポジトリのコードが `typescript` を `import` するようになったときだけでよい。リポジトリのコードが使わないパッケージを、直接の依存として宣言しない。
 
-型検査の診断が出るのは lint の対象のファイルだけで、tsconfig の `include` に入る TS のファイルを lint の対象から外すと、そのファイルは型検査されない ([tsrs の README「Type-aware lint」][])。`tsc` は、`tsconfig.base.json` の `skipLibCheck: true` で宣言ファイルを型検査しない ([TSConfig Reference「skipLibCheck」][])。2026-11-25 に、vite-plus 1.7.0 (tsrs 7.1.0-beta.tsrs2) の `vp check` と typescript 6.0.3 の `tsc` は、`src/` の `.d.ts` の型の誤りを通した。`skipLibCheck` を `false` にすると、`vp check --no-fmt` と `tsc` は報告した (ADR-0047)。[tsrs の `tools/tsgolint/README.md`「Type checking in the lint run」][] は宣言ファイルを oxlint が lint しないファイルに挙げるが、同じ日に `vp lint` は `src/` の `.d.ts` に文法の誤り (TS1039) と `typescript(no-explicit-any)` を出した。範囲の実測と、別に型検査を走らせる条件と打ち方は ADR-0047「型検査の実行」にある。
+型検査の診断が出るのは lint の対象のファイルだけで、tsconfig の `include` に入る TS のファイルを lint の対象から外すと、そのファイルは型検査されない ([tsrs の README「Type-aware lint」][])。`tsc` は、`tsconfig.base.json` の `skipLibCheck: true` で宣言ファイルを型検査しない ([TSConfig Reference「skipLibCheck」][])。2026-11-25 に、vite-plus 1.7.0 (tsrs 7.1.0-beta.tsrs2) の `vp check` と typescript 6.0.3 の `tsc` は、`src/` の `.d.ts` の型の誤りを通した。`skipLibCheck` を `false` にすると、`vp check --no-fmt` と `tsc` は報告した (ADR-0047)。範囲の実測と、別に型検査を走らせる条件と打ち方は ADR-0047「型検査の実行」にある。
 型検査を lint へ合流させる設定 (`options.typeCheck`) は `scripts/checks/integrity/lint-config.test.ts` が解決後の設定の値で押さえるが、設定が真のまま tsrs が黙って動かない場合は捕まえられない。
 
 ### patch のキーをパッケージ名だけにする理由
@@ -371,8 +370,7 @@ Intent docs は、consumer に `@tanstack/intent` を devDependency に置いて
 [vitest-dev/vitest#9157]: https://github.com/vitest-dev/vitest/issues/9157
 [Vite+ docs「Check」]: https://github.com/voidzero-dev/vite-plus/blob/v1.7.0/docs/guide/check.md
 [Vite+ docs「Lint」]: https://github.com/voidzero-dev/vite-plus/blob/v1.7.0/docs/guide/lint.md
-[tsrs の README「Type-aware lint」]: https://github.com/oxc-project/tsrs/blob/v7.1.0-beta.tsrs2/README.md#type-aware-lint
-[tsrs の `tools/tsgolint/README.md`「Type checking in the lint run」]: https://github.com/oxc-project/tsrs/blob/v7.1.0-beta.tsrs2/tools/tsgolint/README.md#type-checking-in-the-lint-run
+[tsrs の README「Type-aware lint」]: https://github.com/oxc-project/tsrs/blob/v7.1.0-rc.5/README.md#type-aware-lint
 [TSConfig Reference「skipLibCheck」]: https://github.com/microsoft/TypeScript-Website/blob/a616e68472383636761819e235e3671fc2efb2cc/packages/tsconfig-reference/copy/en/options/skipLibCheck.md
 [pnpm docs「pnpm dedupe」]: https://github.com/pnpm/pnpm.io/blob/761b59d12630458e93c1f253d2c2d15c3e593ea6/docs/cli/dedupe.md
 [pnpm docs「Optional peer dependencies」]: https://github.com/pnpm/pnpm.io/blob/29f86c5f4170e6fc0477c5ef90b4d8160f8902aa/docs/settings/peer-dependencies.md#optional-peer-dependencies
