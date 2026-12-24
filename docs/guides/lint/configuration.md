@@ -213,7 +213,7 @@ off にする判断は違反が出たときに個別に行う (registry コー�
 
 | ルール                  | 外す理由                                                                                                                                                                                                                                                                                                                                               |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `prefer-screen-queries` | play が受け取る `canvas` を render 結果の分割代入と誤読する。`canvas` は Storybook が渡す query 済みオブジェクトで、上流の `write-story` skill ([Storybook の `storybook-story-instructions.md`][]) が「✅ Correct: Use canvas directly」と指定している形                                                                                              |
+| `prefer-screen-queries` | play が受け取る `canvas` を render 結果の分割代入と誤読する。`canvas` は Storybook が渡す query 済みオブジェクトで、上流の `write-stories` skill が "query `canvas` directly" と指定している形 (2026-12-24、`vp exec storybook skills write-stories`、storybook 11.0.7)                                                                                |
 | `no-node-access`        | `flat/react` の中でこれだけが strict 判定 (`isTestingLibraryImported(true)`) で Aggressive Reporting を迂回し、`storybook/test` 経由の story では一度も発火しない。`settings` の `testing-library/utils-module` を足せば発火するが、その形は、accessibility tree に差が出ない対象に限って `querySelector` で掴み、理由を実装近傍に書く運用と両立しない |
 
 - `no-debugging-utils` を `error` へ上げるのは、`vp check` が warn で exit 1 にならず、`warn` のままだと commit された `screen.debug()` が素通りするためである
@@ -296,7 +296,6 @@ eslint-plugin-react-hooks が既定で off にするルールのうち、oxlint 
 [Oxlint docs「overrides」]: https://oxc.rs/docs/guide/usage/linter/config-file-reference.html#overrides
 [Vite+ docs「Lint」]: https://github.com/voidzero-dev/vite-plus/blob/v1.0.0/docs/guide/lint.md
 [Oxlint docs「plugins」]: https://oxc.rs/docs/guide/usage/linter/config-file-reference.html#plugins
-[Storybook の `storybook-story-instructions.md`]: https://github.com/storybookjs/storybook/blob/v10.6.0/code/core/src/cli/skills/content/instructions/storybook-story-instructions.md
 [React docs「compilationMode」]: https://react.dev/reference/react-compiler/compilationMode
 [Oxfmt docs「Sort imports」]: https://oxc.rs/docs/guide/usage/formatter/sorting.html#sort-imports
 [Oxlint docs「eslint/sort-imports」]: https://oxc.rs/docs/guide/usage/linter/rules/eslint/sort-imports.html
