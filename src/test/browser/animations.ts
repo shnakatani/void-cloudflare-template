@@ -49,3 +49,20 @@ export function enableAnimations(): void {
   document.getElementById(DISABLE_ANIMATIONS_STYLE_ID)?.remove();
   onTestFinished(disableAnimations);
 }
+
+/**
+ * このテストの間だけ、閉じるアニメーションをテストの実行時間より長くする。閉じかけの popup へ操作を送るテストは
+ * `enableAnimations()` と一緒に呼び、窓が開いたままの条件で操作する。本番の時間 (100ms ほど) のままだと、
+ * 操作の `await` が返る前に窓が閉じうる。
+ *
+ * 停止用の CSS (layer 無し、`!important`) にも勝つよう、Tailwind が最初に宣言する `theme` layer へ入れる。
+ * important な宣言は先に宣言された layer が勝ち、layer の無い宣言は最後の layer 扱いで負ける (CSS Cascade 5 §6.4)。
+ */
+export function stretchExitAnimation(): void {
+  const style = document.createElement("style");
+  style.textContent = "@layer theme { [data-closed] { animation-duration: 10s !important; } }";
+  document.head.append(style);
+  onTestFinished(() => {
+    style.remove();
+  });
+}

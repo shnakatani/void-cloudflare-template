@@ -11,25 +11,7 @@ import {
 } from "@/components/ui/dialog";
 
 import { expectRemoved } from "../assert/absent";
-import { enableAnimations } from "./animations";
-
-/**
- * animate-out を実行時間より長く引き延ばし、「Base UI が animation の完了を待っているか」を
- * 時間の計測なしで判別する。待っていれば popup はこのテストの timeout まで残り、
- * 待っていなければ即 unmount される。
- *
- * `disableAnimations()` が注入する停止用 CSS (layer 無し、`!important`) に勝つため、Tailwind が
- * 最初に宣言する `theme` layer へ入れる。important な宣言は先に宣言された layer が勝ち、layer の
- * 無い宣言は最後の layer 扱いで負ける (CSS Cascade 5 §6.4)。
- */
-function stretchExitAnimation() {
-  const style = document.createElement("style");
-  style.textContent = "@layer theme { [data-closed] { animation-duration: 10s !important; } }";
-  document.head.append(style);
-  onTestFinished(() => {
-    style.remove();
-  });
-}
+import { enableAnimations, stretchExitAnimation } from "./animations";
 
 function readMotionSeconds(element: Element) {
   const style = getComputedStyle(element);
