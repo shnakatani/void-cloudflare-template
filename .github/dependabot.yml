@@ -40,6 +40,10 @@ updates:
           - "version-update:semver-major"
           - "version-update:semver-minor"
           - "version-update:semver-patch"
+      # Void 1.18.1 が依存に書く hono の範囲は ^4.13.26 で、5 を受けない。5 に上げると hono の写しが 2 つになり、middleware の型が合わなくなる
+      # 撤去条件: hono 5 を範囲に含む Void (1.19.1 以降) へ上げたとき。hono 5 への移行はそのときに決める (ADR-0005)
+      - dependency-name: "hono"
+        update-types: ["version-update:semver-major"]
     groups:
       # vite-plus と core を 1 本の PR に束ねる。PR の扱いは docs/guides/dependencies-and-toolchain.md「Vite+ を上げる」 (ADR-0005)
       vite-plus:
