@@ -232,27 +232,25 @@ interface FormSelectFieldProps<T extends string>
  *
  * Base UI の自己リセットは公式 docs の Select に書かれていない (同梱の docs を `reset` /
  * `onValueChange` で検索、2026-09-23、1.8.0)。実装は `select/positioner/SelectPositioner.mjs`
- * の `onMapChange` にあり、1.9.0 のソース上の扱いは次のとおり (読み取りで、挙動は未実測。2026-10-30)。
+ * の `onMapChange` にある。1.10.0 の単一選択の `Select` を Chromium で動かし、描画中に候補を
+ * 減らすと、`onValueChange` は次のとおりだった (2026-12-24 に実測)。
  *
- * | 条件                                                             | ソース上の扱い                        |
- * | ---------------------------------------------------------------- | ------------------------------------- |
- * | 項目が 1 件も登録されていない (`valuesRef.current.length === 0`) | 何もしない                            |
- * | 初回の登録 (`prevSize === 0`)                                    | 何もしない                            |
- * | 単一選択で現在値が `null`                                        | 何もしない                            |
- * | 現在値が候補に無く、マウント時の値が候補にある                   | マウント時の値へ戻す。`null` は来ない |
- * | 現在値もマウント時の値も候補に無い                               | `null` で `setValue` する             |
+ * | 候補の変化                                           | `onValueChange`                |
+ * | ---------------------------------------------------- | ------------------------------ |
+ * | 一度も開かず、トリガーにフォーカスもしていない       | 来ない                         |
+ * | 現在値が `null`                                      | 来ない                         |
+ * | 現在値が候補に残る                                   | 来ない                         |
+ * | 現在値が消え、マウント時の値は候補に残る             | マウント時の値。`null` は来ない |
+ * | 現在値もマウント時の値も消える (0 件になるときを含む) | `null`                         |
  *
- * 通知が来ない条件がある。項目の登録の変化を拾う `CompositeList` は件数に加えて要素の同一性も
- * 比べ、件数が変わらないときに何もしない分岐は 1.8.0 で撤去された (CHANGELOG v1.8.0、
- * mui/base-ui#5469)。版ごとに経路が変わるので、自己リセットに任せる案は採らない。
- * 項目がいつ登録されるか (トリガーを一度もフォーカスしていない間は登録されないか) は未確認。
+ * 初めから候補に無い値は、候補が変わらない限り通知されない。絞り込みのできる `Select`
+ * (`Select.FilterProvider`) は、候補が減っても値を戻さない (ソースの読み取りで、未実測)。
+ * 版ごとに経路が変わるので、自己リセットに任せる案は採らない。
  * この部品を包まずに `Select` を使うときの書き方は
  * docs/guides/forms-and-inputs.md「Select の値を解決する」。
  *
- * 出典: Base UI Select (https://base-ui.com/react/components/select)、CHANGELOG
- * (https://github.com/mui/base-ui/blob/9d150e4cf23809455870d5bc467271aafc5679f5/CHANGELOG.md)、mui/base-ui#5469
- * (https://github.com/mui/base-ui/pull/5469)、`SelectPositioner` の実装
- * (https://github.com/mui/base-ui/blob/9d150e4cf23809455870d5bc467271aafc5679f5/packages/react/src/select/positioner/SelectPositioner.tsx)
+ * 出典: Base UI Select (https://base-ui.com/react/components/select)、`SelectPositioner` の実装
+ * (https://github.com/mui/base-ui/blob/37df60d928737a60a7068da7adf8e7513147ee25/packages/react/src/select/positioner/SelectPositioner.tsx)
  */
 export function FormSelectField<T extends string>({
   label,
