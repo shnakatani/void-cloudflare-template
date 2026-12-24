@@ -25,7 +25,7 @@ jobs:
           persist-credentials: false
 
       # Node.js・pnpm・依存キャッシュを用意し、vp install まで走らせる (run-install の既定が true)
-      - uses: voidzero-dev/setup-vp@v1.22.0
+      - uses: voidzero-dev/setup-vp@v1.23.1
         with:
           cache: true
           # 依存キャッシュを保存するのは main への push だけ。PR の run が保存したキャッシュはほかから使えない (ADR-0004)
