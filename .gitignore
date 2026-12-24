@@ -165,8 +165,7 @@ dist
 *storybook.log
 storybook-static
 
-# Vitest・Claude Code・superpowers が出すファイル
+# Vitest・Claude Code が出すファイル
 .vitest/
 .claude/worktrees/
 .claude/settings.local.json
-.superpowers/

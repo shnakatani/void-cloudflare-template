@@ -49,7 +49,7 @@ paths:
 - 決定を別の文書へ移すとき、移した先が覆した内容を自分の言葉で持つ。旧側の書き換えだけでは根拠が git 履歴にしか残らない (`docs/guides/writing-docs.md`「ほかの文書を指す」)
 - 陳腐化したポインタは注記を足さず、文ごと削除する (`docs/guides/writing-docs.md`「ほかの文書を指す」)
 - 同じ結論の記述が複数の文書にあるのは許す。禁じるのは、片方だけを読んだ人が反対の結論に至る書き方 (ADR-0001)
-- `docs/superpowers/` の spec と plan は作業のための文書で、作業が終わったら書き換えない。決定は ADR、規範はガイドに書く (`docs/guides/writing-docs.md`「作業の文書を扱う」)
+- spec や plan のような作業の文書は、作業が終わったら書き換えない。決定は ADR、規範はガイドに書く (`docs/guides/writing-docs.md`「作業の文書を扱う」)
 
 ## ADR
 
