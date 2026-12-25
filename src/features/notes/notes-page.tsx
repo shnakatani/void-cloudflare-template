@@ -88,8 +88,7 @@ export function NotesPage({ q, notes, dialog }: NotesPageData) {
 
   function handleDebouncedSearch(next: string) {
     // 待ちの間に外からダイアログが開いた (戻る・進む)。開いている間は入力欄に打てないので、待っていた語は古い。
-    // 発火した後なので待ちは残っておらず、cancel は要らない。abandonSearch を呼ぶと、useDebouncer に渡す関数が
-    // 後で宣言する searchDebouncer を読む形になり、React Compiler がこの部品を最適化しない
+    // 発火した後なので待ちは残っておらず、cancel は要らない
     if (dialog.kind !== "closed") {
       resetSearchField();
       return;
