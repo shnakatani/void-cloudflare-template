@@ -228,10 +228,10 @@ Compiler の有無は、project ごとに React の plugin を持たせて切り
 
 Compiler を通さない story の project は light だけにする。テーマを 2 つ持つのは a11y の色の検査のためで (ADR-0028)、Compiler が変えるのはメモ化であり、描く色はテーマで決まる。色の検査は Compiler を通す 2 つの project が持つ。
 
-| 手放すもの       | 中身                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| カバレッジの数値 | Compiler が足したコードもカバレッジに数えられ、数値が下がる。2026-10-08 に `browser` の project を `--coverage` で測ると、branch の総数が 595 から 2296 に増え、branch は 62.85% から 59.18%、lines は 71.41% から 62.2% になった (`oxc-transform-react` 0.152.0、`@vitest/coverage-v8` 5.0.1)。同じ低下を [oxc-project/oxc#26810][] が報告している (2026-10-08 時点で open)。このテンプレートは coverage を `vp run verify` にも CI にも入れておらず、閾値も無い |
-| 実行時間         | Compiler を通さない 2 つの project の分だけ延びる。2026-10-05 に `vp test run` 全体と、その 2 つを除いた project だけの実行を交互に 3 回ずつ走らせ、`real` は全体が 52.7〜57.4 秒、除いた実行が 37.5〜39.5 秒だった (Vitest 5.0.1、Node 24.20.0、Apple M3 の 8 コア。直前の実行の負荷が残り、1 分の load average は 2.4〜20.6)                                                                                                                                    |
+| 手放すもの       | 中身                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| カバレッジの数値 | Compiler が足したコードもカバレッジに数えられ、数値が下がる。2026-10-08 に `browser` の project を `--coverage` で測ると、branch の総数が 595 から 2296 に増え、branch は 62.85% から 59.18%、lines は 71.41% から 62.2% になった (`oxc-transform-react` 0.152.0、`@vitest/coverage-v8` 5.0.1)。同じ低下を [react/compiler#33][] が報告している (2026-12-26 時点で open)。このテンプレートは coverage を `vp run verify` にも CI にも入れておらず、閾値も無い |
+| 実行時間         | Compiler を通さない 2 つの project の分だけ延びる。2026-10-05 に `vp test run` 全体と、その 2 つを除いた project だけの実行を交互に 3 回ずつ走らせ、`real` は全体が 52.7〜57.4 秒、除いた実行が 37.5〜39.5 秒だった (Vitest 5.0.1、Node 24.20.0、Apple M3 の 8 コア。直前の実行の負荷が残り、1 分の load average は 2.4〜20.6)                                                                                                                                |
 
 Compiler がかかる範囲と、診断の扱いは次のとおり。
 
@@ -324,5 +324,5 @@ story の project の `optimizeDeps` は、次の点で `browser` と違う。�
 [shadcn-ui/ui#11134]: https://github.com/shadcn-ui/ui/issues/11134
 [sanity-io/react-rx の vitest.config.ts]: https://github.com/sanity-io/react-rx/blob/c346d3fd008bea09b63e18bb3ebe4c286a0e4002/packages/react-rx/vitest.config.ts
 [starbeamjs/starbeam の vitest.config.mts]: https://github.com/starbeamjs/starbeam/blob/c2781eb9a4357d01e51b504e618adf5c69adf32d/vitest.config.mts
-[oxc-project/oxc#26810]: https://github.com/oxc-project/oxc/issues/26810
+[react/compiler#33]: https://github.com/react/compiler/issues/33
 [Vitest docs「sequence.groupOrder」]: https://github.com/vitest-dev/vitest/blob/v5.1.0/docs/config/sequence.md#sequencegrouporder
